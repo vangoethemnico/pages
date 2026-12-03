@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Transformer Self-Attention Visualisatie</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5/700.css">
+<style>
+:root{
+  --purple:#6352A1; --purple-hover:#54468C; --green:#176C43; --lilac:#AE9BF1; --soft:#EEEBF7;
+  --ink:#191C20; --text:#475569; --text-2:#64748B; --muted:#94A3B8; --line:#E2E8F0;
+  --bg:#F8F9FF; --card:#FFFFFF; --green-soft:#E9F3EE;
+  --shadow-card:0 1px 2px rgba(15,23,42,.04), 0 12px 32px -12px rgba(99,82,161,.18);
+  --ring:0 0 0 4px rgba(99,82,161,.14);
+  --font:"Plus Jakarta Sans", Inter, ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  min-height:100vh; display:flex; flex-direction:column;
+  font:400 16px/1.6 var(--font); color:var(--text); overflow-x:hidden;
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgba(174,155,241,.22), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(23,108,67,.10), transparent 60%),
+    var(--bg);
+  background-attachment:fixed;
+}
+
+/* Vaag neuraal-netwerkmotief op de achtergrond */
+.motif{position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none}
+.motif line{stroke:#6352A1; stroke-opacity:.08; stroke-width:1}
+.motif circle{fill:#6352A1; fill-opacity:.14}
+
+/* Glazen navigatie */
+.nav{
+  position:sticky; top:0; z-index:40; height:80px;
+  background:rgba(255,255,255,.6); backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px);
+  border-bottom:1px solid rgba(99,82,161,.06); box-shadow:0 1px 2px rgba(0,0,0,.05);
+}
+.nav-inner{max-width:1160px; height:100%; margin:0 auto; padding:0 24px; display:flex; align-items:center; justify-content:space-between; gap:16px}
+.brand{font-family:var(--font); font-weight:500; letter-spacing:-.1em; color:var(--ink); font-size:24px; text-decoration:none; white-space:nowrap}
+.brand-accent{background:linear-gradient(to right,#6352A1,#176C43); -webkit-background-clip:text; background-clip:text; color:transparent; padding-right:.15em}
+
+.pill{display:inline-flex; align-items:center; gap:8px; height:28px; padding:0 12px; border-radius:999px; background:var(--soft); color:var(--purple); font-size:12px; font-weight:600; white-space:nowrap}
+.pill .dot{width:7px; height:7px; border-radius:50%; background:var(--green)}
+.pill.is-empty{background:#F1F5F9; color:var(--text-2)}
+.pill.is-empty .dot{display:none}
+
+/* Pagina */
+main{position:relative; z-index:1; flex:1; width:100%; max-width:1160px; margin:0 auto; padding:48px 24px 64px; display:flex; flex-direction:column; gap:24px}
+.kicker{margin:0; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--purple)}
+.kicker.green{color:var(--green)}
+h1{margin:8px 0 12px; color:var(--ink); font-weight:700; font-size:clamp(30px,4.5vw,44px); line-height:1.1; letter-spacing:-.03em; text-wrap:balance}
+.lead{margin:0; max-width:740px; font-size:16px}
+.lead b{color:var(--purple); font-weight:600}
+
+.card{
+  background:rgba(255,255,255,.8); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+  border:1px solid rgba(99,82,161,.08); border-radius:24px; box-shadow:var(--shadow-card);
+}
+
+/* Werkbalk */
+.toolbar{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:12px}
+.heads{display:flex; flex-wrap:wrap; gap:6px}
+.btn{
+  height:38px; padding:0 16px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--text);
+  font:600 13px var(--font); cursor:pointer; white-space:nowrap;
+  transition:background-color .2s, border-color .2s, color .2s, box-shadow .2s;
+}
+.btn:hover{background:var(--soft); border-color:var(--lilac); color:var(--purple)}
+.btn[aria-pressed="true"]{background:var(--soft); border-color:var(--purple); color:var(--purple)}
+.btn:focus-visible{outline:none; border-color:var(--purple); box-shadow:var(--ring)}
+.btn[hidden]{display:none}
+
+.threshold{display:flex; align-items:center; gap:12px; height:38px; padding:0 16px; border:1px solid var(--line); border-radius:999px; background:#fff}
+.threshold label{font-size:13px; font-weight:600; color:var(--text-2)}
+.threshold input{width:120px; accent-color:var(--purple); cursor:pointer}
+.threshold output{min-width:3.2ch; font-size:13px; font-weight:700; color:var(--purple); font-variant-numeric:tabular-nums}
+
+/* Visualisatiekaart */
+.viz{position:relative; overflow:hidden; padding:28px}
+.viz::before{content:""; position:absolute; inset:0 0 auto 0; height:3px; background:linear-gradient(to right,#6352A1,#176C43)}
+.viz-head{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:24px}
+.head-desc{margin:0; max-width:780px; font-size:14px}
+.head-desc b{color:var(--purple); font-weight:600}
+
+.scroll{overflow-x:auto; padding-bottom:8px}
+.viz-area{min-width:920px; padding:4px 0}
+.row-label{display:flex; align-items:center; justify-content:space-between; padding:0 8px; margin:0 0 10px}
+.row-label.bottom{margin:10px 0 0}
+.hint{font-size:12px; color:var(--muted)}
+.tokens{display:grid; grid-template-columns:repeat(13,minmax(0,1fr)); gap:6px; padding:0 4px; position:relative; z-index:2}
+.svg-wrap{position:relative; height:240px; margin:4px 0}
+.svg-wrap svg{display:block; width:100%; height:100%; overflow:visible}
+.attention-line{transition:stroke-opacity .3s, stroke-width .3s}
+
+.token{
+  width:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  padding:10px 4px; border-radius:14px; border:1px solid var(--line); background:#fff; color:inherit;
+  font-family:var(--font); cursor:pointer; user-select:none;
+  transition:transform .25s cubic-bezier(.4,0,.2,1), border-color .2s, background-color .2s, opacity .2s, box-shadow .2s;
+}
+.token:focus-visible{outline:none; border-color:var(--purple); box-shadow:var(--ring)}
+.token .tag{font-size:10px; font-weight:600; letter-spacing:.04em; color:var(--muted)}
+.token .word{font-size:15px; font-weight:600; color:var(--ink); line-height:1.3}
+.token .pos{font-size:10px; color:var(--muted); font-variant-numeric:tabular-nums}
+
+.q:hover{border-color:var(--lilac); transform:translateY(-2px)}
+.q.is-active{background:var(--soft); border-color:var(--purple); box-shadow:0 0 0 1px var(--purple), 0 6px 16px -6px rgba(99,82,161,.6); transform:translateY(-2px)}
+.q.is-dim{opacity:.55}
+
+.k{background:#FCFCFF}
+.k:hover{border-color:var(--lilac)}
+.k .score{height:16px; font-size:11px; font-weight:700; color:transparent; font-variant-numeric:tabular-nums; line-height:16px}
+.k .word{font-weight:500; color:var(--text)}
+.k .bar{width:100%; height:5px; margin-top:6px; border-radius:999px; background:var(--line); overflow:hidden}
+.k .bar span{display:block; width:0; height:100%; border-radius:inherit; background:var(--green); transition:width .3s}
+.k.is-strong{background:var(--green-soft); border-color:var(--green); box-shadow:0 0 0 1px var(--green)}
+.k.is-strong .score{color:var(--green)}
+.k.is-strong .word{color:var(--ink); font-weight:700}
+.k.is-mid{background:#F6F4FC; border-color:var(--lilac)}
+.k.is-mid .score{color:var(--purple)}
+.k.is-mid .word{color:var(--ink)}
+.k.is-low{opacity:.45}
+.k.is-low .score{color:var(--muted)}
+
+/* Onderste sectie */
+.bottom-grid{display:grid; grid-template-columns:1fr; gap:24px}
+@media (min-width:1024px){ .bottom-grid{grid-template-columns:4fr 8fr} }
+.panel{padding:24px; min-width:0}
+.panel-head{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px}
+.panel h2{margin:0; color:var(--ink); font-size:18px; font-weight:700; letter-spacing:-.02em}
+.sub{margin:2px 0 0; font-size:13px; color:var(--text-2)}
+
+.explain p{margin:0 0 12px; font-size:15px}
+.explain strong{color:var(--ink); font-weight:600}
+.tip{margin:0; padding:14px 16px; border-radius:14px; background:var(--soft); font-size:14px}
+.tip .kicker{display:block; margin-bottom:4px}
+.tip b{color:var(--ink); font-weight:600}
+
+.relations{margin-top:20px; padding-top:16px; border-top:1px solid var(--line)}
+.relations[hidden]{display:none}
+.relations .kicker{color:var(--text-2); margin-bottom:12px}
+.rel{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 14px; border:1px solid var(--line); border-radius:14px; background:#fff; font-size:13px}
+.rel + .rel{margin-top:8px}
+.rel-word{font-weight:600; color:var(--ink)}
+.rel-meta{margin-left:6px; font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums}
+.rel-right{display:flex; align-items:center; gap:10px}
+.rel-bar{width:72px; height:5px; border-radius:999px; background:var(--line); overflow:hidden}
+.rel-bar span{display:block; height:100%; border-radius:inherit; background:var(--green)}
+.rel-pct{width:3.4ch; text-align:right; font-weight:700; color:var(--green); font-variant-numeric:tabular-nums}
+
+/* Matrix */
+.legend{display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text-2)}
+.legend .sw{display:flex; gap:3px}
+.legend .sw span{width:12px; height:12px; border-radius:4px}
+.matrix-wrap{overflow-x:auto}
+.matrix{min-width:640px; width:100%; border-collapse:separate; border-spacing:2px; font-size:11px; font-variant-numeric:tabular-nums}
+.matrix th{padding:6px 2px; text-align:center; font-weight:600; color:var(--ink)}
+.matrix th.corner{text-align:left; font-weight:500; color:var(--muted)}
+.matrix td{padding:6px 2px; text-align:center; border-radius:6px; color:var(--text-2); transition:box-shadow .2s}
+.matrix td.rowlabel{padding-left:8px; text-align:left; font-weight:600; color:var(--purple); white-space:nowrap}
+.matrix tbody tr{cursor:pointer}
+.matrix tbody tr:hover td.rowlabel{background:var(--soft)}
+.matrix tr.is-active td.rowlabel{background:var(--purple); color:#fff}
+.matrix tr.is-active td:not(.rowlabel){box-shadow:inset 0 0 0 1.5px rgba(99,82,161,.55)}
+
+/* Footer */
+footer{position:relative; z-index:1; border-top:1px solid var(--line); background:rgba(255,255,255,.5)}
+.footer-inner{max-width:1160px; margin:0 auto; padding:20px 24px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; font-size:12px; color:var(--muted)}
+.footer-inner p{margin:0}
+footer .brand{font-size:14px}
+
+@media (max-width:640px){
+  main{padding:32px 16px 48px}
+  .nav-inner{padding:0 16px}
+  .nav .pill{display:none}
+  .viz{padding:20px 16px}
+  .panel{padding:20px}
+  .toolbar{border-radius:24px}
+}
+</style>
+</head>
+<body>
+
+<svg class="motif" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <line x1="1080" y1="110" x2="1180" y2="170"/><line x1="1180" y1="170" x2="1300" y2="90"/>
+  <line x1="1180" y1="170" x2="1240" y2="270"/><line x1="1300" y1="90" x2="1390" y2="200"/>
+  <line x1="1240" y1="270" x2="1390" y2="200"/><line x1="1120" y1="240" x2="1240" y2="270"/>
+  <line x1="1080" y1="110" x2="1120" y2="240"/><line x1="1390" y1="200" x2="1410" y2="340"/>
+  <line x1="1240" y1="270" x2="1410" y2="340"/>
+  <circle cx="1080" cy="110" r="3"/><circle cx="1180" cy="170" r="4"/><circle cx="1300" cy="90" r="3"/>
+  <circle cx="1390" cy="200" r="4"/><circle cx="1240" cy="270" r="3"/><circle cx="1120" cy="240" r="3"/>
+  <circle cx="1410" cy="340" r="3"/>
+  <line x1="60" y1="650" x2="170" y2="720"/><line x1="170" y1="720" x2="90" y2="830"/>
+  <line x1="170" y1="720" x2="250" y2="810"/><line x1="170" y1="720" x2="300" y2="690"/>
+  <line x1="200" y1="590" x2="300" y2="690"/><line x1="60" y1="650" x2="200" y2="590"/>
+  <line x1="300" y1="690" x2="250" y2="810"/>
+  <circle cx="60" cy="650" r="3"/><circle cx="170" cy="720" r="4"/><circle cx="90" cy="830" r="3"/>
+  <circle cx="250" cy="810" r="3"/><circle cx="300" cy="690" r="4"/><circle cx="200" cy="590" r="3"/>
+</svg>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#">AI zonder <span class="brand-accent">gedoe.</span></a>
+    <span class="pill"><span class="dot"></span>Interactieve uitleg</span>
+  </div>
+</header>
+
+<main>
+  <!-- Intro -->
+  <section>
+    <p class="kicker">Transformer · Self-attention</p>
+    <h1>Hoe een taalmodel context begrijpt</h1>
+    <p class="lead">
+      Beweeg over een woord (of klik erop) en zie naar welke andere woorden het <b>aandacht</b> stuurt.
+      Hoe dikker de lijn, hoe sterker de relatie. Wissel van <em>attention head</em> om te zien
+      dat elk head op iets anders let.
+    </p>
+  </section>
+
+  <!-- Werkbalk -->
+  <div class="card toolbar">
+    <div class="heads" role="group" aria-label="Kies een attention head">
+      <button class="btn head-btn" data-head="all" aria-pressed="true">Gecombineerd</button>
+      <button class="btn head-btn" data-head="syntactic" aria-pressed="false">Head 1 · Eigenschappen</button>
+      <button class="btn head-btn" data-head="spatial" aria-pressed="false">Head 2 · Locatie</button>
+      <button class="btn head-btn" data-head="grammar" aria-pressed="false">Head 3 · Lidwoorden</button>
+    </div>
+    <div class="threshold">
+      <label for="thresholdSlider">Drempel</label>
+      <input type="range" id="thresholdSlider" min="0" max="0.5" step="0.05" value="0.05">
+      <output id="thresholdValue" for="thresholdSlider">5%</output>
+    </div>
+  </div>
+
+  <!-- Visualisatie -->
+  <section class="card viz">
+    <div class="viz-head">
+      <p id="head-description" class="head-desc"></p>
+      <button id="reset-btn" class="btn" hidden>Woord loslaten ✕</button>
+    </div>
+
+    <div class="scroll">
+      <div class="viz-area">
+        <div class="row-label">
+          <span class="kicker">Query · focuswoord</span>
+          <span class="hint">Klik om vast te zetten</span>
+        </div>
+        <div id="query-tokens" class="tokens"></div>
+
+        <div class="svg-wrap" id="svg-container">
+          <svg id="attention-svg" aria-hidden="true"></svg>
+        </div>
+
+        <div id="key-tokens" class="tokens"></div>
+        <div class="row-label bottom">
+          <span class="kicker green">Key / value · contextbron</span>
+          <span class="hint">Percentage = aandachtsgewicht</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Uitleg & matrix -->
+  <div class="bottom-grid">
+    <section class="card panel">
+      <div class="panel-head">
+        <h2>Wat ziet het model hier?</h2>
+        <span id="selected-word-badge" class="pill is-empty"><span class="dot"></span><span id="badge-text">Geen woord gekozen</span></span>
+      </div>
+      <div id="explanation-content" class="explain"></div>
+      <div id="top-relations-box" class="relations" hidden>
+        <p class="kicker">Sterkste koppelingen</p>
+        <div id="top-relations-list"></div>
+      </div>
+    </section>
+
+    <section class="card panel">
+      <div class="panel-head">
+        <div>
+          <h2>Attention-matrix (13 × 13)</h2>
+          <p class="sub">Rijen = query (kijkt) · kolommen = key (wordt bekeken)</p>
+        </div>
+        <div class="legend" aria-hidden="true">
+          <span>Laag</span>
+          <span class="sw">
+            <span style="background:rgba(99,82,161,.06)"></span>
+            <span style="background:rgba(99,82,161,.27)"></span>
+            <span style="background:rgba(99,82,161,.48)"></span>
+            <span style="background:rgba(99,82,161,.69)"></span>
+            <span style="background:rgba(99,82,161,.90)"></span>
+          </span>
+          <span>Hoog</span>
+        </div>
+      </div>
+      <div class="matrix-wrap">
+        <table class="matrix" id="attention-matrix-table"></table>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="footer-inner">
+    <p>Educatieve simulatie van multi-head self-attention in transformers.</p>
+    <span class="brand">AI zonder <span class="brand-accent">gedoe.</span></span>
+  </div>
+</footer>
+
+<script>
+  // De tokens van de zin (13 tokens)
+  const tokens = ["een", "zwarte", "harige", "kat", "in", "de", "felle", "zon", "op", "een", "groene", "wankele", "stoel"];
+  const posTags = ["LID", "BIJV", "BIJV", "ZELFST", "VOORZ", "LID", "BIJV", "ZELFST", "VOORZ", "LID", "BIJV", "BIJV", "ZELFST"];
+
+  const wordExplanations = [
+    "<strong>'een' (pos:0)</strong> is het eerste onbepaalde lidwoord. Dankzij positie-codering (positional encoding) koppelt de transformer dit woord aan <strong>'kat'</strong> en niet aan 'stoel' verderop in de zin.",
+    "<strong>'zwarte' (pos:1)</strong> is een bijvoeglijk naamwoord. Het richt zijn aandacht vrijwel volledig op het zelfstandig naamwoord <strong>'kat'</strong>, zodat duidelijk is welke eigenschap bij welk object hoort.",
+    "<strong>'harige' (pos:2)</strong> is het tweede bijvoeglijk naamwoord bij <strong>'kat'</strong>. Het kijkt ook licht naar 'zwarte', omdat ze samen één bijvoeglijke woordgroep vormen.",
+    "<strong>'kat' (pos:3)</strong> is het centrale onderwerp. Het verzamelt informatie van zijn eigenschappen (<em>'zwarte', 'harige'</em>) en kijkt vooruit naar waar het zich bevindt (<em>'in…zon', 'op…stoel'</em>).",
+    "<strong>'in' (pos:4)</strong> is een voorzetsel dat een ruimtelijke relatie legt. Het verbindt het onderwerp <strong>'kat'</strong> met de locatie <strong>'zon'</strong>.",
+    "<strong>'de' (pos:5)</strong> is een bepaald lidwoord dat over 'felle' heen kijkt naar <strong>'zon'</strong>, om de woordgroep 'de felle zon' af te bakenen.",
+    "<strong>'felle' (pos:6)</strong> is een bijvoeglijk naamwoord dat de intensiteit van <strong>'zon'</strong> beschrijft. Het model koppelt 'felle' aan 'zon' en niet aan 'kat' of 'stoel'.",
+    "<strong>'zon' (pos:7)</strong> is een locatie. Het ontvangt de eigenschap <strong>'felle'</strong>, krijgt context via <strong>'in'</strong> en koppelt terug naar <strong>'kat'</strong>.",
+    "<strong>'op' (pos:8)</strong> is het tweede voorzetsel. Het legt de fysieke relatie tussen <strong>'kat'</strong> en <strong>'stoel'</strong>.",
+    "<strong>'een' (pos:9)</strong> is het tweede onbepaalde lidwoord. Het kijkt over 'groene' en 'wankele' heen naar het zelfstandig naamwoord <strong>'stoel'</strong>.",
+    "<strong>'groene' (pos:10)</strong> is het eerste bijvoeglijk naamwoord bij <strong>'stoel'</strong>. Het geeft de kleur aan van het object waarop de kat zit.",
+    "<strong>'wankele' (pos:11)</strong> is het tweede bijvoeglijk naamwoord bij <strong>'stoel'</strong>. Samen met 'groene' vormt het een tweeledige beschrijving van de stoel.",
+    "<strong>'stoel' (pos:12)</strong> is het eindpunt van de zin. Het bundelt de eigenschappen <strong>'groene'</strong> en <strong>'wankele'</strong> en verbindt via <strong>'op'</strong> terug met het hoofdonderwerp <strong>'kat'</strong>."
+  ];
+
+  const defaultExplanation = `
+    <p>Een taalmodel knipt een zin op in <strong>tokens</strong> (hier: elk woord). Met <em>self-attention</em> berekent elk woord hoeveel aandacht het aan elk ander woord moet geven om de juiste betekenis te vormen.</p>
+    <p class="tip"><span class="kicker">Tip</span>Klik op <b>kat</b>, <b>zon</b> of <b>stoel</b>. Je ziet dan hoe het model elke eigenschap (zwarte, harige, felle, groene, wankele) aan het juiste zelfstandig naamwoord koppelt.</p>
+  `;
+
+  // Attention-matrices (13x13, elke rij telt op tot 1.00)
+  // Indices: 0:een, 1:zwarte, 2:harige, 3:kat, 4:in, 5:de, 6:felle, 7:zon, 8:op, 9:een, 10:groene, 11:wankele, 12:stoel
+  const attentionData = {
+    all: [
+      [0.24, 0.12, 0.10, 0.46, 0.02, 0.01, 0.01, 0.01, 0.01, 0.01, 0.00, 0.00, 0.01],
+      [0.08, 0.22, 0.14, 0.50, 0.02, 0.00, 0.01, 0.01, 0.01, 0.00, 0.00, 0.00, 0.01],
+      [0.05, 0.15, 0.22, 0.52, 0.02, 0.00, 0.01, 0.01, 0.01, 0.00, 0.00, 0.00, 0.01],
+      [0.07, 0.19, 0.21, 0.23, 0.06, 0.01, 0.01, 0.08, 0.05, 0.01, 0.01, 0.01, 0.06],
+      [0.02, 0.02, 0.02, 0.34, 0.20, 0.06, 0.04, 0.26, 0.02, 0.00, 0.00, 0.00, 0.02],
+      [0.01, 0.00, 0.00, 0.03, 0.10, 0.24, 0.14, 0.45, 0.01, 0.01, 0.00, 0.00, 0.01],
+      [0.01, 0.02, 0.02, 0.04, 0.06, 0.12, 0.22, 0.48, 0.01, 0.00, 0.01, 0.01, 0.00],
+      [0.01, 0.01, 0.01, 0.22, 0.16, 0.08, 0.24, 0.21, 0.02, 0.00, 0.00, 0.00, 0.04],
+      [0.01, 0.01, 0.01, 0.28, 0.04, 0.01, 0.01, 0.07, 0.20, 0.06, 0.03, 0.03, 0.24],
+      [0.02, 0.00, 0.00, 0.01, 0.00, 0.01, 0.00, 0.01, 0.10, 0.24, 0.11, 0.10, 0.40],
+      [0.00, 0.02, 0.02, 0.02, 0.01, 0.00, 0.02, 0.01, 0.04, 0.08, 0.20, 0.14, 0.44],
+      [0.00, 0.02, 0.02, 0.02, 0.01, 0.00, 0.02, 0.01, 0.04, 0.05, 0.15, 0.20, 0.46],
+      [0.01, 0.01, 0.01, 0.18, 0.02, 0.00, 0.01, 0.04, 0.16, 0.08, 0.14, 0.15, 0.19]
+    ],
+    syntactic: [
+      [0.28, 0.15, 0.15, 0.39, 0.01, 0.00, 0.01, 0.00, 0.00, 0.00, 0.00, 0.00, 0.01],
+      [0.05, 0.15, 0.12, 0.65, 0.01, 0.00, 0.01, 0.00, 0.00, 0.00, 0.00, 0.00, 0.01],
+      [0.04, 0.14, 0.14, 0.65, 0.01, 0.00, 0.01, 0.00, 0.00, 0.00, 0.00, 0.00, 0.01],
+      [0.05, 0.33, 0.35, 0.18, 0.01, 0.00, 0.02, 0.02, 0.01, 0.00, 0.01, 0.01, 0.01],
+      [0.02, 0.05, 0.05, 0.38, 0.25, 0.03, 0.04, 0.16, 0.01, 0.00, 0.00, 0.00, 0.01],
+      [0.01, 0.01, 0.01, 0.04, 0.08, 0.26, 0.16, 0.41, 0.01, 0.00, 0.00, 0.00, 0.01],
+      [0.01, 0.04, 0.04, 0.03, 0.04, 0.08, 0.16, 0.57, 0.01, 0.00, 0.01, 0.01, 0.00],
+      [0.01, 0.03, 0.03, 0.16, 0.10, 0.06, 0.38, 0.20, 0.01, 0.00, 0.00, 0.00, 0.02],
+      [0.01, 0.02, 0.02, 0.32, 0.02, 0.01, 0.01, 0.04, 0.24, 0.03, 0.04, 0.04, 0.20],
+      [0.01, 0.00, 0.00, 0.02, 0.00, 0.00, 0.00, 0.01, 0.08, 0.26, 0.14, 0.14, 0.34],
+      [0.00, 0.03, 0.03, 0.02, 0.00, 0.00, 0.03, 0.01, 0.03, 0.05, 0.14, 0.12, 0.54],
+      [0.00, 0.03, 0.03, 0.02, 0.00, 0.00, 0.03, 0.01, 0.03, 0.04, 0.13, 0.14, 0.54],
+      [0.01, 0.02, 0.02, 0.12, 0.01, 0.00, 0.02, 0.02, 0.10, 0.05, 0.22, 0.23, 0.18]
+    ],
+    spatial: [
+      [0.44, 0.05, 0.05, 0.35, 0.03, 0.01, 0.01, 0.03, 0.01, 0.00, 0.00, 0.00, 0.02],
+      [0.10, 0.40, 0.10, 0.30, 0.03, 0.01, 0.00, 0.03, 0.01, 0.00, 0.00, 0.00, 0.02],
+      [0.05, 0.10, 0.40, 0.35, 0.03, 0.01, 0.00, 0.03, 0.01, 0.00, 0.00, 0.00, 0.02],
+      [0.02, 0.04, 0.04, 0.20, 0.16, 0.02, 0.02, 0.21, 0.12, 0.01, 0.00, 0.00, 0.16],
+      [0.01, 0.01, 0.01, 0.38, 0.12, 0.04, 0.02, 0.37, 0.02, 0.00, 0.00, 0.00, 0.02],
+      [0.01, 0.00, 0.00, 0.03, 0.14, 0.25, 0.05, 0.50, 0.01, 0.00, 0.00, 0.00, 0.01],
+      [0.01, 0.01, 0.01, 0.05, 0.08, 0.10, 0.35, 0.36, 0.01, 0.00, 0.01, 0.00, 0.01],
+      [0.01, 0.01, 0.01, 0.34, 0.28, 0.06, 0.06, 0.16, 0.03, 0.00, 0.00, 0.00, 0.04],
+      [0.01, 0.01, 0.01, 0.34, 0.03, 0.01, 0.00, 0.08, 0.12, 0.03, 0.01, 0.01, 0.34],
+      [0.01, 0.00, 0.00, 0.02, 0.01, 0.00, 0.00, 0.01, 0.15, 0.25, 0.04, 0.04, 0.47],
+      [0.00, 0.01, 0.01, 0.03, 0.01, 0.00, 0.00, 0.02, 0.06, 0.08, 0.38, 0.05, 0.35],
+      [0.00, 0.01, 0.01, 0.03, 0.01, 0.00, 0.00, 0.02, 0.06, 0.05, 0.05, 0.38, 0.38],
+      [0.01, 0.01, 0.01, 0.31, 0.02, 0.01, 0.00, 0.06, 0.31, 0.05, 0.03, 0.03, 0.15]
+    ],
+    grammar: [
+      [0.14, 0.10, 0.10, 0.60, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.00, 0.00, 0.00],
+      [0.25, 0.20, 0.15, 0.38, 0.01, 0.00, 0.00, 0.01, 0.00, 0.00, 0.00, 0.00, 0.00],
+      [0.15, 0.20, 0.20, 0.43, 0.01, 0.00, 0.00, 0.01, 0.00, 0.00, 0.00, 0.00, 0.00],
+      [0.34, 0.15, 0.15, 0.25, 0.03, 0.01, 0.00, 0.02, 0.02, 0.00, 0.00, 0.00, 0.03],
+      [0.02, 0.01, 0.01, 0.14, 0.28, 0.24, 0.06, 0.22, 0.01, 0.00, 0.00, 0.00, 0.01],
+      [0.01, 0.00, 0.00, 0.01, 0.06, 0.14, 0.18, 0.58, 0.01, 0.00, 0.00, 0.00, 0.01],
+      [0.01, 0.00, 0.00, 0.01, 0.05, 0.22, 0.22, 0.47, 0.01, 0.00, 0.00, 0.00, 0.01],
+      [0.01, 0.00, 0.00, 0.05, 0.14, 0.38, 0.12, 0.26, 0.02, 0.01, 0.00, 0.00, 0.01],
+      [0.01, 0.00, 0.00, 0.08, 0.02, 0.01, 0.00, 0.03, 0.28, 0.24, 0.04, 0.04, 0.25],
+      [0.02, 0.00, 0.00, 0.01, 0.00, 0.01, 0.00, 0.01, 0.06, 0.14, 0.12, 0.12, 0.51],
+      [0.00, 0.00, 0.00, 0.01, 0.00, 0.00, 0.00, 0.01, 0.05, 0.22, 0.18, 0.14, 0.39],
+      [0.00, 0.00, 0.00, 0.01, 0.00, 0.00, 0.00, 0.01, 0.05, 0.15, 0.16, 0.18, 0.44],
+      [0.01, 0.00, 0.00, 0.05, 0.01, 0.01, 0.00, 0.02, 0.12, 0.36, 0.08, 0.08, 0.26]
+    ]
+  };
+
+  const headDescriptions = {
+    all: '<b>Gecombineerd:</b> het gemiddelde van alle attention heads.',
+    syntactic: '<b>Head 1 · Eigenschappen:</b> let vooral op hoe bijvoeglijke naamwoorden (zwarte, harige, felle, groene, wankele) hun zelfstandig naamwoord beschrijven.',
+    spatial: '<b>Head 2 · Locatie:</b> verbindt het onderwerp (kat) via voorzetsels (in, op) met locaties (zon, stoel).',
+    grammar: '<b>Head 3 · Lidwoorden:</b> groepeert lidwoorden over bijvoeglijke naamwoorden heen met hun zelfstandig naamwoord (een…kat, de…zon, een…stoel).'
+  };
+
+  // Toestand
+  let currentHead = 'all';
+  let selectedIndex = null;
+  let hoveredIndex = null;
+  let threshold = 0.05;
+
+  const $ = (id) => document.getElementById(id);
+
+  window.addEventListener('DOMContentLoaded', () => {
+    renderTokens();
+    renderMatrix();
+    $('head-description').innerHTML = headDescriptions[currentHead];
+
+    document.querySelectorAll('.head-btn').forEach(btn => {
+      btn.addEventListener('click', () => setHead(btn.dataset.head));
+    });
+    $('thresholdSlider').addEventListener('input', e => updateThreshold(e.target.value));
+    $('reset-btn').addEventListener('click', resetSelection);
+
+    updateVisualState();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawAttentionLines);
+  });
+
+  window.addEventListener('resize', drawAttentionLines);
+
+  function renderTokens() {
+    const queryContainer = $('query-tokens');
+    const keyContainer = $('key-tokens');
+    queryContainer.innerHTML = '';
+    keyContainer.innerHTML = '';
+
+    tokens.forEach((word, idx) => {
+      const q = document.createElement('button');
+      q.id = `query-node-${idx}`;
+      q.className = 'token q';
+      q.setAttribute('aria-label', `Focus op "${word}" (positie ${idx})`);
+      q.innerHTML = `
+        <span class="tag">${posTags[idx]}</span>
+        <span class="word">${word}</span>
+        <span class="pos">pos:${idx}</span>`;
+      q.addEventListener('mouseenter', () => { hoveredIndex = idx; updateVisualState(); });
+      q.addEventListener('mouseleave', () => { hoveredIndex = null; updateVisualState(); });
+      q.addEventListener('click', () => {
+        selectedIndex = (selectedIndex === idx) ? null : idx;
+        updateVisualState();
+      });
+      queryContainer.appendChild(q);
+
+      const k = document.createElement('button');
+      k.id = `key-node-${idx}`;
+      k.className = 'token k';
+      k.setAttribute('aria-label', `"${word}" als focuswoord kiezen`);
+      k.innerHTML = `
+        <span id="key-score-${idx}" class="score">–</span>
+        <span class="word">${word}</span>
+        <span class="bar"><span id="key-bar-${idx}"></span></span>`;
+      k.addEventListener('click', () => {
+        selectedIndex = (selectedIndex === idx) ? null : idx;
+        updateVisualState();
+      });
+      keyContainer.appendChild(k);
+    });
+  }
+
+  function getActiveQueryIndex() {
+    return hoveredIndex !== null ? hoveredIndex : selectedIndex;
+  }
+
+  function updateVisualState() {
+    const activeIdx = getActiveQueryIndex();
+    const matrix = attentionData[currentHead];
+
+    $('reset-btn').hidden = selectedIndex === null;
+
+    tokens.forEach((_, idx) => {
+      const q = $(`query-node-${idx}`);
+      q.classList.toggle('is-active', idx === activeIdx);
+      q.classList.toggle('is-dim', activeIdx !== null && idx !== activeIdx);
+      q.setAttribute('aria-pressed', String(idx === selectedIndex));
+
+      const k = $(`key-node-${idx}`);
+      const score = $(`key-score-${idx}`);
+      const bar = $(`key-bar-${idx}`);
+      k.classList.remove('is-strong', 'is-mid', 'is-low');
+
+      if (activeIdx !== null) {
+        const weight = matrix[activeIdx][idx];
+        const pct = Math.round(weight * 100);
+        score.textContent = `${pct}%`;
+        bar.style.width = `${Math.min(pct * 1.5, 100)}%`;
+        if (weight >= 0.25) k.classList.add('is-strong');
+        else if (weight >= threshold) k.classList.add('is-mid');
+        else k.classList.add('is-low');
+      } else {
+        score.textContent = '–';
+        bar.style.width = '0%';
+      }
+    });
+
+    drawAttentionLines();
+    updateExplanationPanel(activeIdx);
+    highlightMatrixRow(activeIdx);
+  }
+
+  function drawAttentionLines() {
+    const svg = $('attention-svg');
+    const wrap = $('svg-container');
+    if (!svg || !wrap) return;
+
+    svg.innerHTML = '';
+    const box = wrap.getBoundingClientRect();
+    const width = box.width, height = box.height;
+    if (width === 0 || height === 0) return;
+
+    const activeIdx = getActiveQueryIndex();
+    const matrix = attentionData[currentHead];
+    const rows = activeIdx !== null ? [activeIdx] : tokens.map((_, i) => i);
+
+    rows.forEach(r => {
+      const qRect = $(`query-node-${r}`).getBoundingClientRect();
+      const x1 = qRect.left + qRect.width / 2 - box.left;
+
+      tokens.forEach((_, c) => {
+        const weight = matrix[r][c];
+        if (weight < threshold) return;
+
+        const kRect = $(`key-node-${c}`).getBoundingClientRect();
+        const x2 = kRect.left + kRect.width / 2 - box.left;
+
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', `M ${x1} 0 C ${x1} ${height * 0.45}, ${x2} ${height * 0.55}, ${x2} ${height}`);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke-linecap', 'round');
+        path.classList.add('attention-line');
+
+        if (activeIdx !== null) {
+          path.setAttribute('stroke', weight >= 0.25 ? '#6352A1' : '#AE9BF1');
+          path.setAttribute('stroke-width', Math.max(1.5, weight * 14));
+          path.setAttribute('stroke-opacity', Math.min(1, 0.35 + weight * 1.4));
+        } else {
+          path.setAttribute('stroke', '#AE9BF1');
+          path.setAttribute('stroke-width', Math.max(1.2, weight * 7));
+          path.setAttribute('stroke-opacity', 0.35);
+        }
+        svg.appendChild(path);
+      });
+    });
+  }
+
+  function updateExplanationPanel(activeIdx) {
+    const badge = $('selected-word-badge');
+    const badgeText = $('badge-text');
+    const content = $('explanation-content');
+    const relBox = $('top-relations-box');
+    const relList = $('top-relations-list');
+
+    if (activeIdx === null) {
+      badge.classList.add('is-empty');
+      badgeText.textContent = 'Geen woord gekozen';
+      content.innerHTML = defaultExplanation;
+      relBox.hidden = true;
+      return;
+    }
+
+    badge.classList.remove('is-empty');
+    badgeText.textContent = `Token ${activeIdx} · ${tokens[activeIdx]}`;
+    content.innerHTML = `<p>${wordExplanations[activeIdx]}</p>`;
+
+    const matrix = attentionData[currentHead];
+    const relations = tokens
+      .map((w, idx) => ({ word: w, idx, weight: matrix[activeIdx][idx] }))
+      .sort((a, b) => b.weight - a.weight)
+      .slice(0, 4);
+
+    relList.innerHTML = relations.map(rel => {
+      const pct = Math.round(rel.weight * 100);
+      const self = rel.idx === activeIdx ? ' · naar zichzelf' : '';
+      return `
+        <div class="rel">
+          <div><span class="rel-word">${rel.word}</span><span class="rel-meta">pos:${rel.idx}${self}</span></div>
+          <div class="rel-right">
+            <span class="rel-bar"><span style="width:${Math.min(pct * 1.5, 100)}%"></span></span>
+            <span class="rel-pct">${pct}%</span>
+          </div>
+        </div>`;
+    }).join('');
+    relBox.hidden = false;
+  }
+
+  function renderMatrix() {
+    const table = $('attention-matrix-table');
+    const matrix = attentionData[currentHead];
+
+    let html = '<thead><tr><th class="corner">Q \\ K</th>';
+    tokens.forEach(t => { html += `<th>${t}</th>`; });
+    html += '</tr></thead><tbody>';
+
+    tokens.forEach((rowWord, r) => {
+      html += `<tr id="matrix-row-${r}" data-row="${r}"><td class="rowlabel">${rowWord}</td>`;
+      tokens.forEach((_, c) => {
+        const val = matrix[r][c];
+        const t = Math.min(val / 0.6, 1);
+        const alpha = (0.06 + t * 0.84).toFixed(2);
+        const color = t >= 0.5 ? '#FFFFFF' : (val >= 0.12 ? '#191C20' : '#64748B');
+        const weight = val >= 0.45 ? 700 : (val >= 0.25 ? 600 : 400);
+        html += `<td style="background:rgba(99,82,161,${alpha});color:${color};font-weight:${weight}">${Math.round(val * 100)}%</td>`;
+      });
+      html += '</tr>';
+    });
+
+    html += '</tbody>';
+    table.innerHTML = html;
+
+    table.querySelectorAll('tbody tr').forEach(tr => {
+      tr.addEventListener('click', () => selectFromMatrix(Number(tr.dataset.row)));
+    });
+  }
+
+  function highlightMatrixRow(activeIdx) {
+    tokens.forEach((_, r) => {
+      const row = $(`matrix-row-${r}`);
+      if (row) row.classList.toggle('is-active', r === activeIdx);
+    });
+  }
+
+  function selectFromMatrix(idx) {
+    selectedIndex = (selectedIndex === idx) ? null : idx;
+    updateVisualState();
+  }
+
+  function setHead(headName) {
+    currentHead = headName;
+    document.querySelectorAll('.head-btn').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.head === headName));
+    });
+    $('head-description').innerHTML = headDescriptions[headName];
+    renderMatrix();
+    updateVisualState();
+  }
+
+  function updateThreshold(val) {
+    threshold = parseFloat(val);
+    $('thresholdValue').textContent = `${Math.round(threshold * 100)}%`;
+    updateVisualState();
+  }
+
+  function resetSelection() {
+    selectedIndex = null;
+    hoveredIndex = null;
+    updateVisualState();
+  }
+</script>
+</body>
+</html>
