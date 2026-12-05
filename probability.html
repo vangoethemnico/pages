@@ -1,0 +1,1749 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tokenkansen · AI zonder gedoe.</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%236352A1'/%3E%3Cstop offset='1' stop-color='%23176C43'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='30' fill='url(%23g)'/%3E%3Cg stroke='%23fff' stroke-width='3' fill='none' stroke-linecap='round'%3E%3Cpath d='M18 40 L30 24 L46 30 M30 24 L34 44'/%3E%3C/g%3E%3Cg fill='%23fff'%3E%3Ccircle cx='18' cy='40' r='4'/%3E%3Ccircle cx='30' cy='24' r='4'/%3E%3Ccircle cx='46' cy='30' r='4'/%3E%3Ccircle cx='34' cy='44' r='4'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5/700.css">
+<style>
+:root{
+  --purple:#6352A1;--purple-h:#54468C;--green:#176C43;--lilac:#AE9BF1;--soft:#EEEBF7;
+  --ink:#191C20;--txt:#475569;--txt2:#64748B;--mute:#94A3B8;--line:#E2E8F0;
+  --bg:#F8F9FF;--card:#FFFFFF;--dark:#0F172A;--panel:#1E293B;
+  --shadow:0 1px 2px rgba(15,23,42,.04),0 12px 32px -12px rgba(99,82,161,.18);
+  --font:"Plus Jakarta Sans",Inter,ui-sans-serif,system-ui,"Segoe UI",sans-serif;
+  --ring:0 0 0 4px rgba(99,82,161,.14);
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;color:var(--txt);font:15px/1.6 var(--font);
+  background:radial-gradient(1200px 600px at 85% -10%,rgba(174,155,241,.22),transparent 60%),
+             radial-gradient(900px 500px at -10% 110%,rgba(23,108,67,.10),transparent 60%),var(--bg);
+  background-attachment:fixed;overflow-x:clip}
+.bg-net{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.9}
+button,input,select,textarea{font:inherit;color:inherit}
+code{font-size:.82em;background:var(--soft);color:var(--purple);padding:1px 6px;border-radius:6px}
+
+/* ---------- nav ---------- */
+nav{position:sticky;top:0;z-index:20;height:72px;display:flex;align-items:center;gap:16px;padding:0 max(4vw,16px);
+  background:rgba(255,255,255,.6);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  border-bottom:1px solid rgba(99,82,161,.06);box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.brand{font-family:var(--font);font-size:24px;font-weight:500;letter-spacing:-.1em;color:var(--ink);text-decoration:none;white-space:nowrap}
+.brand-accent{background:linear-gradient(to right,#6352A1,#176C43);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:.15em}
+.nav-tools{margin-left:auto;display:flex;align-items:center;gap:10px}
+
+/* ---------- pills / buttons / inputs ---------- */
+.pill{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:999px;background:var(--soft);color:var(--purple);font-size:12px;font-weight:600;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
+.status .dot{background:var(--green)}
+.status.loading .dot{background:var(--lilac);animation:pulse 1s ease-in-out infinite}
+.status.error{background:#FEF2F2;color:#B91C1C}.status.error .dot{background:#EF4444}
+@keyframes pulse{50%{opacity:.35;transform:scale(.75)}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--txt);font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s,box-shadow .15s,transform .1s}
+.btn:hover{background:var(--soft);border-color:var(--lilac);color:var(--purple)}
+.btn:active{transform:translateY(1px)}
+.btn[aria-expanded=true],.btn.is-active{background:var(--soft);border-color:var(--purple);color:var(--purple)}
+.btn-primary{background:var(--purple);border-color:var(--purple);color:#fff;box-shadow:0 6px 16px -6px rgba(99,82,161,.6)}
+.btn-primary:hover{background:var(--purple-h);border-color:var(--purple-h);color:#fff}
+.btn-sm{height:32px;padding:0 14px;font-size:13px}
+.btn svg{width:16px;height:16px;flex:none}
+.btn:focus-visible,.tab:focus-visible,.chip:focus-visible{outline:none;box-shadow:var(--ring);border-color:var(--purple)}
+.field{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--ink)}
+.field small{font-weight:500;color:var(--mute);font-size:12px}
+.input,select.input{height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:14px;font-weight:500;outline:none;transition:border-color .15s,box-shadow .15s;font-variant-numeric:tabular-nums}
+select.input{appearance:none;padding-right:34px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center}
+.input:focus,textarea:focus{border-color:var(--purple);box-shadow:var(--ring)}
+.input::placeholder,textarea::placeholder{color:var(--mute)}
+textarea.area{width:100%;border:1px solid var(--line);border-radius:14px;background:#fff;padding:12px 14px;font-size:13px;line-height:1.5;color:var(--ink);resize:vertical;outline:none;font-weight:500;transition:border-color .15s,box-shadow .15s}
+input[type=range]{accent-color:var(--purple);width:140px}
+.inline{display:flex;align-items:center;gap:10px}
+.num{font-variant-numeric:tabular-nums;font-weight:600;color:var(--purple);min-width:38px}
+
+/* ---------- layout ---------- */
+main{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px) 40px;display:flex;flex-direction:column;gap:20px}
+.kicker{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--purple)}
+h1{margin:8px 0 8px;color:var(--ink);font-size:clamp(28px,4.4vw,44px);line-height:1.08;letter-spacing:-.035em;font-weight:700;text-wrap:balance}
+.lead{margin:0;max-width:640px;font-size:16px}
+.card{background:rgba(255,255,255,.86);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(99,82,161,.08);border-radius:24px;box-shadow:var(--shadow)}
+.prompt-card{padding:18px;position:relative;overflow:hidden}
+.prompt-card::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(to right,#6352A1,#176C43)}
+#prompt{width:100%;min-height:120px;border:1px solid var(--line);border-radius:14px;background:#fff;padding:16px 18px;color:var(--ink);font-size:clamp(19px,2.4vw,24px);line-height:1.4;font-weight:500;letter-spacing:-.01em;resize:vertical;outline:none;transition:border-color .15s,box-shadow .15s}
+.prompt-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.prompt-foot .label{font-size:12px;font-weight:600;color:var(--mute);margin-right:2px}
+.chip{height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--txt);font-size:13px;font-weight:500;cursor:pointer;transition:all .15s}
+.chip:hover{background:var(--soft);border-color:var(--lilac);color:var(--purple)}
+.prompt-foot .spacer{flex:1}
+
+.notice{display:none;gap:12px;align-items:flex-start;padding:14px 18px;border-radius:14px;background:#FEF2F2;border:1px solid #FECACA;color:#991B1B;font-size:14px}
+.notice.show{display:flex}
+.notice b{display:block;color:#7F1D1D}
+.notice .btn{margin-left:auto;flex:none}
+
+/* settings */
+.collapse{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}
+.collapse[data-open=true]{grid-template-rows:1fr}
+.collapse>.inner{overflow:hidden}
+.settings{padding:22px}
+.settings h2{margin:0;font-size:18px;color:var(--ink);letter-spacing:-.02em}
+.settings-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.settings-head .btn{margin-left:auto}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+.grid+.grid,.grid+.sub{margin-top:18px}
+.sub{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--txt2);margin:22px 0 10px;padding-top:18px;border-top:1px solid var(--line)}
+.conn{display:flex;gap:8px;align-items:center}
+.conn .input{flex:1}
+.span2{grid-column:span 2}
+@media(max-width:560px){.span2{grid-column:auto}}
+.field-title{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;padding:6px;border-radius:24px;border:1px solid var(--line);background:#fff}
+.seg button{flex:1 1 170px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:9px 16px;border-radius:18px;border:1px solid transparent;background:transparent;color:var(--ink);font-size:14px;font-weight:600;cursor:pointer;text-align:left;transition:all .15s}
+.seg button small{font-size:12px;font-weight:500;color:var(--mute)}
+.seg button:hover{background:rgba(238,235,247,.6);color:var(--purple)}
+.seg button[aria-checked=true]{background:var(--soft);border-color:var(--purple);color:var(--purple)}
+.seg button[aria-checked=true] small{color:var(--purple);opacity:.75}
+.seg button:focus-visible{outline:none;box-shadow:var(--ring)}
+.prov{display:none;margin-top:18px}.prov.active{display:block}
+.hint{font-size:13px;color:var(--txt2);margin:12px 0 0;max-width:760px}
+.hint b{color:var(--ink)}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.check{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--txt);margin-top:4px;cursor:pointer}
+.check input{accent-color:var(--purple);width:16px;height:16px}
+.progress{height:8px;border-radius:999px;background:var(--soft);overflow:hidden;margin-top:14px}
+.progress i{display:block;height:100%;width:0;border-radius:inherit;background:var(--purple);transition:width .3s}
+.btn[disabled]{opacity:.5;cursor:not-allowed;pointer-events:none}
+.pill.warn{background:#F1F5F9;color:var(--txt)}.pill.warn .dot{background:var(--mute)}
+#stitchedEstimate:empty{display:none}
+.prompts{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+
+/* tabs */
+.tabs{display:flex;gap:6px;padding:6px;border-radius:999px;background:rgba(255,255,255,.8);backdrop-filter:blur(16px);border:1px solid rgba(99,82,161,.08);box-shadow:var(--shadow);overflow-x:auto;scrollbar-width:none;align-self:flex-start;max-width:100%}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;height:38px;padding:0 16px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--txt);font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .15s}
+.tab:hover{color:var(--purple);background:rgba(238,235,247,.6)}
+.tab[aria-selected=true]{background:var(--soft);color:var(--purple);border-color:var(--purple)}
+.panel{display:none;padding:22px;animation:fade .2s ease}
+.panel.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.panel-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;margin-bottom:18px}
+.panel-head h2{margin:0;color:var(--ink);font-size:20px;letter-spacing:-.02em}
+.panel-head p{margin:2px 0 0;font-size:14px;max-width:620px}
+.panel-head .grow{flex:1 1 320px}
+.controls{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px}
+.pstatus{font-size:13px;color:var(--txt2);min-height:20px;margin:-6px 0 14px;font-variant-numeric:tabular-nums}
+.pstatus.err{color:#B91C1C}
+
+/* token cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px}
+.tcard{position:relative;display:flex;flex-direction:column;gap:9px;padding:14px 14px 12px;border-radius:14px;border:1px solid var(--line);background:#fff;cursor:pointer;text-align:left;transition:transform .15s,box-shadow .15s,border-color .15s}
+.tcard:hover{transform:translateY(-2px);border-color:var(--lilac);box-shadow:0 12px 28px -14px rgba(99,82,161,.45)}
+.tcard .rank{position:absolute;top:10px;right:12px;font-size:11px;font-weight:700;color:var(--mute);font-variant-numeric:tabular-nums}
+.tcard .lbl{font-size:17px;font-weight:600;color:var(--ink);white-space:pre-wrap;word-break:break-word;padding-right:22px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tcard .ws{color:var(--lilac);font-weight:500;margin-right:1px}
+.tcard .meter{height:6px;border-radius:999px;background:rgba(99,82,161,.10);overflow:hidden}
+.tcard .meter i{display:block;height:100%;border-radius:inherit;background:var(--purple);width:0;transition:width .45s cubic-bezier(.2,.8,.2,1)}
+.tcard .pct{font-size:13px;font-weight:600;color:var(--txt2);font-variant-numeric:tabular-nums}
+.tcard.hot .pct{color:var(--purple)}
+.tcard .nospace{position:absolute;right:8px;bottom:8px;height:24px;padding:0 9px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--txt2);font-size:11px;font-weight:600;cursor:pointer;opacity:.0;transition:opacity .15s,background .15s,color .15s}
+.tcard:hover .nospace,.tcard .nospace:focus-visible{opacity:1}
+.tcard .nospace:hover{background:var(--soft);color:var(--purple);border-color:var(--lilac)}
+@media(hover:none){.tcard .nospace{opacity:1}}
+.empty{grid-column:1/-1;padding:36px 16px;text-align:center;color:var(--mute);font-size:14px;border:1px dashed var(--line);border-radius:14px}
+.skel{height:96px;border-radius:14px;background:linear-gradient(90deg,#F1F5F9 0%,#F8F9FF 50%,#F1F5F9 100%);background-size:200% 100%;animation:shimmer 1.2s linear infinite;border:1px solid var(--line)}
+@keyframes shimmer{to{background-position:-200% 0}}
+
+/* tree (dark surface) */
+.tree-wrap{position:relative;border-radius:24px;overflow:hidden;background:
+  radial-gradient(600px 320px at 0% 0%,rgba(99,82,161,.45),transparent 70%),
+  radial-gradient(600px 320px at 100% 100%,rgba(23,108,67,.35),transparent 70%),var(--dark)}
+.tree-wrap::before{content:"";position:absolute;inset:0;background:radial-gradient(rgba(255,255,255,.06) 1px,transparent 1px) 0 0/22px 22px;pointer-events:none}
+.tree{position:relative;overflow:auto;min-height:300px;padding:8px}
+.tree svg{display:block;margin:0 auto;font-family:var(--font)}
+.tree .placeholder{display:grid;place-items:center;min-height:284px;color:#94A3B8;font-size:14px;text-align:center;padding:16px}
+.t-link{fill:none;stroke:#AE9BF1;stroke-linecap:round;transition:stroke-opacity .15s}
+.t-node{cursor:pointer}
+.t-node rect.box{fill:#1E293B;stroke:rgba(174,155,241,.28);stroke-width:1;transition:stroke .15s,fill .15s}
+.t-node:hover rect.box,.t-node:focus rect.box{stroke:#AE9BF1;fill:#26334A;outline:none}
+.t-node:focus{outline:none}
+.t-node .tok{fill:#F1F5F9;font-size:12.5px;font-weight:600}
+.t-node .p{fill:#94A3B8;font-size:10.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.t-node .bar-bg{fill:rgba(148,163,184,.18)}
+.t-node.root rect.box{fill:rgba(174,155,241,.16);stroke:rgba(174,155,241,.5)}
+.t-node.root .tok{fill:#E2E8F0;font-weight:500}
+.t-node .more{fill:none;stroke:rgba(174,155,241,.6)}
+.t-node .more-t{fill:#AE9BF1;font-size:11px;font-weight:700}
+.t-node.busy rect.box{stroke:#5FC28F;stroke-dasharray:4 3}
+.tip{position:fixed;z-index:50;pointer-events:none;max-width:340px;padding:10px 12px;border-radius:14px;background:rgba(15,23,42,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(174,155,241,.28);color:#E2E8F0;font-size:13px;line-height:1.45;opacity:0;transition:opacity .12s}
+.tip strong{color:#C9BCF7}
+.tip small{color:#94A3B8;font-variant-numeric:tabular-nums}
+
+/* sentences */
+.legend{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:600;color:var(--txt2);margin-bottom:14px}
+.legend .scale{width:160px;height:8px;border-radius:999px;background:linear-gradient(to right,#EF4444,#3B82F6,#22C55E)}
+.sentences{display:flex;flex-direction:column;gap:12px}
+.sent{padding:16px 18px;border-radius:14px;border:1px solid var(--line);background:#fff;cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s;text-align:left}
+.sent:hover{transform:translateY(-2px);border-color:var(--lilac);box-shadow:0 12px 28px -14px rgba(99,82,161,.45)}
+.sent-head{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:12px;font-weight:600;color:var(--mute)}
+.sent-head .pill{height:26px;font-variant-numeric:tabular-nums}
+.words{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end}
+.w{display:flex;flex-direction:column;align-items:center;gap:3px}
+.w span{font-size:18px;font-weight:600;color:var(--ink);line-height:1.25;padding-bottom:3px;border-bottom:3px solid transparent}
+.w em{font-style:normal;font-size:11px;font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
+.toks{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.tk{display:flex;flex-direction:column;align-items:center;gap:2px}
+.tk span{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;padding:2px 7px;border-radius:7px;color:var(--ink);white-space:pre}
+.tk em{font-style:normal;font-size:10.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+
+footer{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:8px max(4vw,16px) 36px;display:flex;align-items:center;gap:12px;font-size:12px;color:var(--mute)}
+footer .brand{font-size:14px;margin-left:auto}
+
+@media(max-width:640px){
+  nav{height:64px}.brand{font-size:20px}
+  .nav-tools .btn span.t{display:none}.nav-tools .btn{padding:0 12px}
+  .panel,.settings{padding:16px}.prompt-card{padding:14px}
+  .status .t{display:none}
+}
+</style>
+</head>
+<body>
+<svg class="bg-net" id="bgNet" aria-hidden="true" preserveAspectRatio="xMidYMid slice" viewBox="0 0 1440 900"></svg>
+
+<nav>
+  <a class="brand" href="#" aria-label="AI zonder gedoe.">AI zonder <span class="brand-accent">gedoe.</span></a>
+  <div class="nav-tools">
+    <span id="status" class="pill status" role="status"><span class="dot"></span><span class="t">Klaar</span></span>
+    <button id="settingsToggle" class="btn" aria-expanded="false" aria-controls="settingsWrap" title="Instellingen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+      <span class="t">Instellingen</span>
+    </button>
+  </div>
+</nav>
+
+<main>
+  <header>
+    <div class="kicker" id="kicker">Live demo · lokaal model via Ollama</div>
+    <h1>Hoe kiest een taalmodel zijn volgende woord?</h1>
+    <p class="lead">Typ het begin van een zin. Je ziet direct welke tokens, woorden en zinnen het model het meest waarschijnlijk vindt. Klik op een kandidaat om hem toe te voegen.</p>
+  </header>
+
+  <section class="card prompt-card" aria-label="Invoer">
+    <textarea id="prompt" rows="3" placeholder="Begin met typen…" spellcheck="false" aria-label="Begin van je tekst"></textarea>
+    <div class="prompt-foot">
+      <span class="label">Probeer:</span>
+      <button class="chip" data-example="The cat sat on the">The cat sat on the</button>
+      <button class="chip" data-example="Once upon a time there was a">Once upon a time there was a</button>
+      <button class="chip" data-example="De beste manier om AI te leren is">De beste manier om AI te leren is</button>
+      <span class="spacer"></span>
+      <button class="btn btn-sm" id="clearPrompt">Wissen</button>
+    </div>
+  </section>
+
+  <div class="notice" id="notice" role="alert">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex:none;margin-top:2px"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+    <div><b id="noticeTitle">Er ging iets mis</b><span id="noticeText"></span></div>
+    <button class="btn btn-sm" id="noticeSettings">Instellingen openen</button>
+  </div>
+
+  <div class="collapse" id="settingsWrap" data-open="false">
+    <div class="inner">
+      <section class="card settings" aria-label="Instellingen">
+        <div class="settings-head">
+          <h2>Instellingen</h2>
+          <span class="pill" id="connStatus"><span class="dot"></span><span>Nog niet verbonden</span></span>
+          <button class="btn btn-sm" id="resetDefaults">Standaard herstellen</button>
+        </div>
+
+        <div class="field-title">Bron van het model</div>
+        <input type="hidden" id="provider">
+        <div class="seg" role="radiogroup" id="providerSeg" aria-label="Bron van het model">
+          <button type="button" role="radio" data-provider="ollama">Ollama<small>lokaal op je computer</small></button>
+          <button type="button" role="radio" data-provider="webllm">In de browser<small>gratis, zonder sleutel</small></button>
+          <button type="button" role="radio" data-provider="api">API-sleutel<small>OpenRouter, OpenAI…</small></button>
+        </div>
+
+        <!-- Ollama -->
+        <div class="prov" data-for="ollama">
+          <div class="grid">
+            <label class="field span2">Ollama-adres
+              <span class="conn"><input class="input" id="ollamaUrl" type="url" spellcheck="false" placeholder="http://localhost:11434"><button class="btn btn-sm" id="connectBtn" type="button">Verbinden</button></span>
+            </label>
+            <label class="field span2">Model
+              <select class="input" id="ollamaModel"><option value="">Laden…</option></select>
+            </label>
+          </div>
+          <p class="hint">Start Ollama met <code>OLLAMA_ORIGINS=*</code> (zoals in <code>start_ollama.cmd</code>), anders mag deze pagina er niet mee praten.</p>
+        </div>
+
+        <!-- In-browser (WebLLM) -->
+        <div class="prov" data-for="webllm">
+          <div class="grid">
+            <label class="field span2">Model
+              <select class="input" id="webllmModel"><option value="">Laden…</option></select>
+            </label>
+            <div class="field span2">Model in je browser
+              <span class="conn"><button class="btn btn-primary btn-sm" id="webllmLoad" type="button">Model laden</button><button class="btn btn-sm" id="webllmUnload" type="button">Uit geheugen halen</button></span>
+            </div>
+          </div>
+          <div class="progress" id="webllmProgress" hidden><i id="webllmBar"></i></div>
+          <p class="hint" id="webllmText">Het model draait op je eigen videokaart via WebGPU. Bij de eerste keer laden wordt het gedownload (de grootte staat bij het model). Daarna staat het in de cache van je browser. Werkt in een recente Chrome of Edge.</p>
+        </div>
+
+        <!-- OpenAI-compatible API -->
+        <div class="prov" data-for="api">
+          <div class="grid">
+            <label class="field span2">Adres van de dienst
+              <input class="input" id="apiBase" type="url" spellcheck="false" placeholder="https://openrouter.ai/api/v1">
+              <span class="presets"><button type="button" class="chip" data-base="https://openrouter.ai/api/v1">OpenRouter</button><button type="button" class="chip" data-base="https://api.openai.com/v1">OpenAI</button><button type="button" class="chip" data-base="https://router.huggingface.co/v1">Hugging Face</button></span>
+            </label>
+            <label class="field span2">API-sleutel
+              <span class="conn"><input class="input" id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-…"><button class="btn btn-sm" id="apiFetchModels" type="button">Modellen ophalen</button></span>
+              <span class="check"><input type="checkbox" id="apiRemember"> Sleutel onthouden op dit apparaat</span>
+            </label>
+            <label class="field span2">Model
+              <select class="input" id="apiModel"><option value="">Haal eerst de modellen op</option></select>
+            </label>
+            <label class="field span2">Of typ een model-id <small>overschrijft de keuze hierboven</small>
+              <input class="input" id="apiModelManual" type="text" spellcheck="false" placeholder="bijv. liquid/lfm-3-1.7b:free">
+            </label>
+          </div>
+          <p class="hint">Kies een model uit een groep <b>met tokenkansen</b>, anders werken de kansen niet. Gratis modellen op OpenRouter hebben een limiet: 50 verzoeken per dag (1.000 na een eenmalige storting van $10) en 20 per minuut. Eén tokenboom met patroon 5,2,2,2 kost al 36 verzoeken. <span id="apiCount"></span></p>
+          <p class="hint">Je sleutel gaat alleen naar de dienst die je hierboven kiest. Zonder vinkje wordt hij niet bewaard.</p>
+        </div>
+
+        <div class="sub">Generatie</div>
+        <div class="grid">
+          <label class="field">Taal van het antwoord
+            <select class="input" id="language"><option value="EN">Engels (EN)</option><option value="NL">Nederlands (NL)</option><option value="FR">Frans (FR)</option></select>
+          </label>
+          <label class="field">Temperatuur
+            <span class="inline"><input id="temp" type="range" min="0" max="2" step="0.05"><span class="num" id="tempVal">1.00</span></span>
+          </label>
+          <label class="field">Top K <small id="topKHint">alternatieven per token (max. 20)</small>
+            <input class="input" id="topK" type="number" min="3" max="100">
+          </label>
+          <label class="field">top_p
+            <input class="input" id="topP" type="number" step="0.05" min="0" max="1">
+          </label>
+          <label class="field">frequency_penalty
+            <input class="input" id="freqPenalty" type="number" step="0.1" min="-2" max="2">
+          </label>
+          <label class="field">presence_penalty
+            <input class="input" id="presPenalty" type="number" step="0.1" min="-2" max="2">
+          </label>
+          <label class="field">max_tokens
+            <input class="input" id="maxTokens" type="number" min="1" max="4000">
+          </label>
+          <label class="field">max_completion_tokens
+            <input class="input" id="maxCompletionTokens" type="number" min="1" max="4000">
+          </label>
+        </div>
+
+        <div class="sub">Systeemprompts</div>
+        <div class="prompts">
+          <label class="field">Volgende token<textarea class="area" id="sysNext" rows="4"></textarea></label>
+          <label class="field">Zinnen<textarea class="area" id="sysSent" rows="4"></textarea></label>
+          <label class="field">Woordkansen<textarea class="area" id="sysProb" rows="4"></textarea></label>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" aria-selected="true" data-tab="word">Woordkansen</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="stitched">Samengestelde woorden</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="tokens">Kandidaat-tokens</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="tree">Tokenboom</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="sentences">Zinnen</button>
+  </div>
+
+  <section class="card">
+    <!-- Word probability -->
+    <div class="panel active" id="panel-word" role="tabpanel">
+      <div class="panel-head">
+        <div class="grow"><h2>Woordkansen</h2><p>Het model stelt losse vervolgwoorden voor. De kans van een woord is het gemiddelde van de kansen van zijn tokens.</p></div>
+        <div class="controls"><label class="field">Aantal woorden<input class="input" id="wordCount" type="number" min="1" max="50" style="width:110px"></label></div>
+      </div>
+      <div class="pstatus" id="wordStatus"></div>
+      <div class="cards" id="wordCards"></div>
+    </div>
+
+    <!-- Stitched -->
+    <div class="panel" id="panel-stitched" role="tabpanel">
+      <div class="panel-head">
+        <div class="grow"><h2>Samengestelde woorden</h2><p>Het model schrijft een aantal keer kort door. Per keer plakken we de tokens aan elkaar tot het eerste hele woord. De kans is het product van die tokenkansen. Het aantal pogingen volgt Top K (max. 40).</p></div>
+        <div class="controls"><span class="pill" id="stitchedEstimate"></span></div>
+      </div>
+      <div class="pstatus" id="stitchedStatus"></div>
+      <div class="cards" id="stitchedCards"></div>
+    </div>
+
+    <!-- Tokens -->
+    <div class="panel" id="panel-tokens" role="tabpanel">
+      <div class="panel-head">
+        <div class="grow"><h2>Kandidaat-tokens</h2><p>De kansverdeling voor precies het volgende token. Klik op een kaart om het token toe te voegen. Met <b>zonder spatie</b> plak je het direct aan het vorige woord. <span style="color:var(--lilac);font-weight:600">␣</span> betekent dat het token met een spatie begint.</p></div>
+      </div>
+      <div class="pstatus" id="tokensStatus"></div>
+      <div class="cards" id="tokenCards"></div>
+    </div>
+
+    <!-- Tree -->
+    <div class="panel" id="panel-tree" role="tabpanel">
+      <div class="panel-head">
+        <div class="grow"><h2>Tokenboom</h2><p>Bouw een boom van mogelijke vervolgen. Het patroon zegt hoeveel takken elk niveau krijgt, bijvoorbeeld <code>5,2,2,2</code>. Klik op een knoop om dat pad over te nemen en verder uit te klappen.</p></div>
+        <div class="controls">
+          <label class="field">Patroon <small id="treeEstimate"></small><input class="input" id="branchPattern" type="text" style="width:130px" spellcheck="false"></label>
+          <button class="btn btn-primary" id="buildTreeBtn">Boom bouwen</button>
+        </div>
+      </div>
+      <div class="pstatus" id="treeStatus"></div>
+      <div class="tree-wrap"><div class="tree" id="tree"><div class="placeholder">Typ een begin en klik op <b style="color:#C9BCF7">&nbsp;Boom bouwen&nbsp;</b>.</div></div></div>
+    </div>
+
+    <!-- Sentences -->
+    <div class="panel" id="panel-sentences" role="tabpanel">
+      <div class="panel-head">
+        <div class="grow"><h2>Zinnen</h2><p>Laat het model meerdere volledige vervolgen schrijven. De kleuren laten zien hoe zeker het model per woord en per token was. Klik op een zin om hem over te nemen.</p></div>
+        <div class="controls">
+          <label class="field">Aantal<input class="input" id="nSentences" type="number" min="1" max="25" style="width:90px"></label>
+          <label class="field">Max. tokens<input class="input" id="sentMaxTokens" type="number" min="4" max="512" style="width:100px"></label>
+          <label class="field" title="Aantal woorden per zin. 0 laat het model zelf kiezen.">Woorden <small>0 = vrij</small><input class="input" id="sentNumWords" type="number" min="0" max="256" style="width:90px"></label>
+          <button class="btn btn-primary" id="fetchSentencesBtn">Zinnen ophalen</button>
+        </div>
+      </div>
+      <div class="pstatus" id="sentStatus"></div>
+      <div class="legend"><span>Onzeker</span><span class="scale"></span><span>Zeker</span></div>
+      <div class="sentences" id="sentencesList"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span id="privacyNote">Je tekst gaat alleen naar je eigen Ollama.</span>
+  <span class="brand">AI zonder <span class="brand-accent">gedoe.</span></span>
+</footer>
+
+<div class="tip" id="tip"></div>
+
+<script>
+(() => {
+'use strict';
+const $ = (id) => document.getElementById(id);
+
+/* =====================================================================
+   Settings + persistence
+   ===================================================================== */
+const STORE_KEY = 'aizg.tokenDemo.v1';
+const KEY_STORE = 'aizg.tokenDemo.key';
+const COUNT_STORE = 'aizg.tokenDemo.apiCount';
+const DEFAULTS = {
+  provider: 'ollama',
+  ollamaUrl: 'http://localhost:11434',
+  apiBase: 'https://openrouter.ai/api/v1',
+  apiModelManual: '',
+  language: 'EN', topK: '64', temp: '1', freqPenalty: '0', presPenalty: '0', topP: '0.95',
+  maxTokens: '50', maxCompletionTokens: '1',
+  sysNext: 'What are the next tokens that should follow to generate the next word. You output ONLY a direct continuation of the given text without repeating it',
+  sysSent: 'You output ONLY a direct continuation of the given text without repeating it',
+  sysProb: 'You output ONLY a single word that is the direct continuation of the given text without repeating it',
+  wordCount: '10', branchPattern: '5,2,2,2', nSentences: '10', sentMaxTokens: '64', sentNumWords: '0'
+};
+const PERSIST = Object.keys(DEFAULTS);
+let store = {};
+try { store = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { store = {}; }
+PERSIST.forEach(id => { $(id).value = store[id] ?? DEFAULTS[id]; });
+function saveStore() {
+  try {
+    const o = {};
+    PERSIST.forEach(id => { o[id] = $(id).value; });
+    ['ollamaModel', 'webllmModel', 'apiModel'].forEach(id => { o[id] = $(id).value || store[id] || ''; });
+    store = o;
+    localStorage.setItem(STORE_KEY, JSON.stringify(o));
+  } catch { /* storage not available: ignore */ }
+}
+const numVal = (id, def) => { const v = parseFloat($(id).value); return Number.isFinite(v) ? v : def; };
+const intVal = (id, def) => { const v = parseInt($(id).value, 10); return Number.isFinite(v) && v > 0 ? v : def; };
+
+function genParams() {
+  return {
+    model: currentModelId() || 'llama3',
+    language: $('language').value || 'EN',
+    topK: intVal('topK', 64),
+    temperature: numVal('temp', 1.0),
+    frequency_penalty: numVal('freqPenalty', 0),
+    presence_penalty: numVal('presPenalty', 0),
+    top_p: numVal('topP', 0.95),
+    max_tokens: intVal('maxTokens', 50),
+    max_completion_tokens: intVal('maxCompletionTokens', 1),
+    sysNext: $('sysNext').value,
+    sysSent: $('sysSent').value,
+    sysProb: $('sysProb').value
+  };
+}
+
+/* =====================================================================
+   Model sources ("bronnen"): Ollama, in-browser (WebLLM), OpenAI-compatible API
+   ===================================================================== */
+const provider = () => $('provider').value || 'ollama';
+const ollamaBase = () => ($('ollamaUrl').value.trim() || DEFAULTS.ollamaUrl).replace(/\/+$/, '');
+const apiBase = () => ($('apiBase').value.trim() || DEFAULTS.apiBase).replace(/\/+$/, '');
+const apiKey = () => $('apiKey').value.trim();
+const isOpenRouter = () => /openrouter\.ai/i.test(apiBase());
+const hostOf = (u) => { try { return new URL(u).host; } catch { return u; } };
+function currentModelId() {
+  const p = provider();
+  if (p === 'webllm') return wl.loadedId || $('webllmModel').value;
+  if (p === 'api') return $('apiModelManual').value.trim() || $('apiModel').value;
+  return $('ollamaModel').value;
+}
+const maxTopLogprobs = () => provider() === 'webllm' ? 5 : 20;
+const unreachable = (base) => new Error(`Ik kan Ollama niet bereiken op ${base}. Draait Ollama? En staat deze pagina erin toegelaten? Start Ollama met OLLAMA_ORIGINS=* (zoals in start_ollama.cmd) en klik daarna op Verbinden.`);
+const abortErr = () => new DOMException('Afgebroken', 'AbortError');
+const sleep = (ms, signal) => new Promise((res, rej) => {
+  const t = setTimeout(res, ms);
+  signal?.addEventListener('abort', () => { clearTimeout(t); rej(abortErr()); }, { once: true });
+});
+
+// Limits how many requests run at once per source (the browser model can only do one at a time).
+function makeLimiter(max) {
+  let active = 0; const queue = [];
+  const next = () => {
+    if (active >= max || !queue.length) return;
+    active++;
+    const { fn, res, rej } = queue.shift();
+    Promise.resolve().then(fn).then(res, rej).finally(() => { active--; next(); });
+  };
+  return (fn) => new Promise((res, rej) => { queue.push({ fn, res, rej }); next(); });
+}
+const limiters = { ollama: makeLimiter(Infinity), webllm: makeLimiter(1), api: makeLimiter(3) };
+
+function noLogprobsError() {
+  const p = provider();
+  const tip = p === 'api' ? ' Kies in de instellingen een model uit een groep "met tokenkansen".'
+    : p === 'ollama' ? ' Werk Ollama bij naar een recente versie, of kies een ander model.' : '';
+  return new Error('Dit model gaf geen tokenkansen terug.' + tip);
+}
+
+/* ---------- Ollama ---------- */
+async function sendOllama(rb, signal) {
+  const base = ollamaBase();
+  let res, text = '';
+  try {
+    res = await fetch(base + '/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(rb), signal });
+    text = await res.text();
+  } catch (e) {
+    if (e && e.name === 'AbortError') throw e;
+    throw unreachable(base);
+  }
+  if (!res.ok) {
+    let msg = text;
+    try { const j = JSON.parse(text); msg = (j.error && (j.error.message || j.error)) || text; } catch { /* keep text */ }
+    throw new Error(`Ollama gaf fout ${res.status}: ${String(msg).slice(0, 400)}`);
+  }
+  try { return JSON.parse(text); } catch { throw new Error('Ollama gaf een antwoord dat geen JSON is.'); }
+}
+
+/* ---------- OpenAI-compatible API (OpenRouter, OpenAI, Hugging Face…) ---------- */
+function bumpApiCount() {
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+    let c = JSON.parse(localStorage.getItem(COUNT_STORE) || 'null');
+    if (!c || c.d !== today) c = { d: today, n: 0 };
+    c.n++;
+    localStorage.setItem(COUNT_STORE, JSON.stringify(c));
+  } catch { /* ignore */ }
+  showApiCount();
+}
+function showApiCount() {
+  let n = 0;
+  try { const c = JSON.parse(localStorage.getItem(COUNT_STORE) || 'null'); if (c && c.d === new Date().toISOString().slice(0, 10)) n = c.n; } catch { /* ignore */ }
+  $('apiCount').textContent = `Vandaag via deze pagina: ${n} ${n === 1 ? 'verzoek' : 'verzoeken'}.`;
+}
+function apiErrorMessage(status, text) {
+  let msg = text;
+  try { const j = JSON.parse(text); msg = j.error?.message || j.message || j.error || text; } catch { /* keep */ }
+  msg = String(msg).slice(0, 300);
+  if (status === 401 || status === 403) return 'De dienst accepteert je API-sleutel niet. Controleer de sleutel in de instellingen.';
+  if (status === 402) return 'Je hebt niet genoeg tegoed voor dit model. Kies een gratis model (met ":free" in de naam).';
+  if (status === 404 && /endpoint|provider|support/i.test(msg)) return 'Geen aanbieder van dit model ondersteunt alle gevraagde opties, zoals tokenkansen. Kies een model uit een groep "met tokenkansen".';
+  if (status === 429) return 'Je zit aan de limiet van deze dienst. Gratis OpenRouter-modellen: 50 verzoeken per dag (1.000 na een eenmalige storting van $10) en 20 per minuut. Probeer het later opnieuw of gebruik een kleiner patroon.';
+  return `${hostOf(apiBase())} gaf fout ${status}: ${msg}`;
+}
+async function sendApi(rb, signal) {
+  const base = apiBase(), key = apiKey(), model = currentModelId();
+  if (!key) throw new Error('Vul eerst je API-sleutel in bij Instellingen.');
+  if (!model) throw new Error('Kies eerst een model bij Instellingen.');
+  const body = { model, messages: rb.messages, max_tokens: rb.max_tokens, temperature: rb.temperature, top_p: rb.top_p };
+  // Only send optional fields when they matter, so more providers qualify.
+  if (rb.frequency_penalty) body.frequency_penalty = rb.frequency_penalty;
+  if (rb.presence_penalty) body.presence_penalty = rb.presence_penalty;
+  if (rb.logprobs) { body.logprobs = true; if (rb.top_logprobs) body.top_logprobs = Math.min(rb.top_logprobs, 20); }
+  if (isOpenRouter() && rb.logprobs) body.provider = { require_parameters: true }; // only route to providers that return logprobs
+  const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key };
+  for (let attempt = 0; ; attempt++) {
+    let res, text = '';
+    try {
+      res = await fetch(base + '/chat/completions', { method: 'POST', headers, body: JSON.stringify(body), signal });
+      text = await res.text();
+    } catch (e) {
+      if (e && e.name === 'AbortError') throw e;
+      throw new Error(`Ik kan ${hostOf(base)} niet bereiken. Controleer het adres en je internetverbinding.`);
+    }
+    bumpApiCount();
+    if (res.status === 429 && attempt < 3) {
+      const ra = parseFloat(res.headers.get('retry-after'));
+      setStatus('loading', 'Limiet, even wachten…');
+      await sleep(Number.isFinite(ra) ? ra * 1000 : 2500 * 2 ** attempt, signal);
+      continue;
+    }
+    if (!res.ok) throw new Error(apiErrorMessage(res.status, text));
+    let data;
+    try { data = JSON.parse(text); } catch { throw new Error(`${hostOf(base)} gaf een antwoord dat geen JSON is.`); }
+    if (data.error) throw new Error(apiErrorMessage(data.error.code || 500, JSON.stringify(data)));
+    return data;
+  }
+}
+
+/* ---------- In-browser model (WebLLM + WebGPU) ---------- */
+const WEBLLM_URLS = ['https://esm.run/@mlc-ai/web-llm@0.2', 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2/+esm'];
+const WL_RECOMMENDED = [
+  ['Llama-3.2-1B-Instruct', 'Llama 3.2 1B · snel'],
+  ['Qwen2.5-1.5B-Instruct', 'Qwen 2.5 1.5B · ook goed in Nederlands'],
+  ['Llama-3.2-3B-Instruct', 'Llama 3.2 3B · slimmer, trager'],
+  ['Qwen2.5-3B-Instruct', 'Qwen 2.5 3B · slimmer, meertalig'],
+  ['SmolLM2-360M-Instruct', 'SmolLM2 360M · heel klein, voor lichte laptops']
+];
+const wl = { lib: null, engine: null, loadedId: null, loading: false, gpu: null, listed: false };
+
+async function loadWebllmLib() {
+  if (wl.lib) return wl.lib;
+  for (const u of WEBLLM_URLS) {
+    try { wl.lib = await import(u); return wl.lib; } catch (e) { console.warn('WebLLM laden mislukt via', u, e); }
+  }
+  throw new Error('De WebLLM-bibliotheek kon niet worden geladen. Ben je online?');
+}
+async function checkWebGPU() {
+  if (wl.gpu) return wl.gpu;
+  if (!navigator.gpu) return (wl.gpu = { ok: false, reason: 'Deze browser ondersteunt geen WebGPU. Gebruik een recente Chrome of Edge op een computer.' });
+  try {
+    const a = await navigator.gpu.requestAdapter();
+    if (!a) return (wl.gpu = { ok: false, reason: 'WebGPU staat aan, maar er is geen geschikte videokaart gevonden.' });
+    return (wl.gpu = { ok: true, f16: a.features.has('shader-f16') });
+  } catch (e) { return (wl.gpu = { ok: false, reason: 'WebGPU kon niet starten: ' + (e?.message || e) }); }
+}
+const gb = (mb) => (mb / 1024).toLocaleString('nl-NL', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + ' GB';
+
+async function sendWebllm(rb, signal) {
+  if (!wl.engine || !wl.loadedId) throw new Error('Er is nog geen model in je browser geladen. Open Instellingen en klik op Model laden.');
+  const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+  const req = {
+    messages: rb.messages, max_tokens: rb.max_tokens, temperature: Math.max(0, rb.temperature),
+    top_p: clamp(rb.top_p, 0.01, 1), frequency_penalty: clamp(rb.frequency_penalty || 0, -2, 2),
+    presence_penalty: clamp(rb.presence_penalty || 0, -2, 2), seed: rb.seed, stream: false
+  };
+  if (rb.logprobs) { req.logprobs = true; if (rb.top_logprobs) req.top_logprobs = Math.min(rb.top_logprobs, 5); }
+  if (/^Qwen3/i.test(wl.loadedId)) req.extra_body = { enable_thinking: false };
+  const onAbort = () => { try { wl.engine.interruptGenerate(); } catch { /* ignore */ } };
+  signal?.addEventListener('abort', onAbort, { once: true });
+  try {
+    const r = await wl.engine.chat.completions.create(req);
+    if (signal?.aborted) throw abortErr();
+    return r;
+  } catch (e) {
+    if (signal?.aborted) throw abortErr();
+    throw new Error('Het browsermodel gaf een fout: ' + (e?.message || e));
+  } finally {
+    signal?.removeEventListener('abort', onAbort);
+  }
+}
+
+const SENDERS = { ollama: sendOllama, api: sendApi, webllm: sendWebllm };
+
+function systemPrompt(base, language) {
+  let s = base || '';
+  if (language === 'NL') s += ' The continuation must be in Dutch (NL).';
+  else if (language === 'FR') s += ' The continuation must be in French (FR).';
+  return s;
+}
+
+// One chat completion against the chosen source. `n` is not reliably supported anywhere,
+// so n>1 is simulated with separate calls (as server.js did for Ollama).
+async function callChat(body, { label = '', signal } = {}) {
+  const prov = provider();
+  const send = SENDERS[prov], limit = limiters[prov];
+  const started = performance.now();
+  const n = (typeof body.n === 'number' && body.n > 1) ? body.n : 1;
+
+  const one = (i) => limit(async () => {
+    if (signal?.aborted) throw abortErr();
+    const rb = { ...body, n: 1 };
+    rb.seed = (rb.seed === undefined || rb.seed === null)
+      ? Math.floor(Math.random() * 2147483647)
+      : (rb.seed + i) % 2147483647;
+    const data = await send(rb, signal);
+    console.debug(`[${prov}] ${label}${n > 1 ? ` [${i + 1}/${n}]` : ''} ${Math.round(performance.now() - started)}ms seed=${rb.seed}`);
+    return data;
+  });
+
+  if (n <= 1) {
+    const r = await one(0);
+    return { ...r, ollamaRequests: 1, elapsedMs: Math.round(performance.now() - started) };
+  }
+  const results = await Promise.all(Array.from({ length: n }, (_, i) => one(i)));
+  const choices = results.flatMap((r, i) => (r.choices || []).map(c => ({ ...c, index: i })));
+  return { ...results[0], choices, ollamaRequests: n, elapsedMs: Math.round(performance.now() - started) };
+}
+
+async function listModels() {
+  const base = ollamaBase();
+  let res;
+  try { res = await fetch(base + '/api/tags'); } catch { throw unreachable(base); }
+  if (!res.ok) throw new Error(`Ollama gaf fout ${res.status} bij het ophalen van modellen.`);
+  const data = await res.json();
+  return data.models || [];
+}
+
+async function unloadModel(model) {
+  if (!model) return;
+  try {
+    const res = await fetch(ollamaBase() + '/api/generate', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model, keep_alive: 0 })
+    });
+    if (!res.ok) console.warn(`Unload van ${model} mislukt: ${await res.text()}`);
+    else console.log(`Unload aangevraagd voor ${model}`);
+  } catch (e) { console.warn('Unload mislukt', e); }
+}
+
+/* ---------- next token distribution ---------- */
+async function nextTokenLogprobs(prompt, p, signal) {
+  const maxTok = p.max_completion_tokens > 0 ? p.max_completion_tokens : (p.max_tokens > 0 ? p.max_tokens : 1);
+  const body = {
+    model: p.model,
+    messages: [{ role: 'system', content: systemPrompt(p.sysNext, p.language) }, { role: 'user', content: prompt }],
+    max_tokens: maxTok, temperature: p.temperature,
+    frequency_penalty: p.frequency_penalty, presence_penalty: p.presence_penalty, top_p: p.top_p,
+    logprobs: true, think: false, reasoning_effort: 'none', n: 1,
+    top_logprobs: Math.min(p.topK, maxTopLogprobs())
+  };
+  const data = await callChat(body, { label: 'next-token', signal });
+  const info = data.choices?.[0]?.logprobs?.content?.[0];
+  if (!info) {
+    const ch = data.choices?.[0];
+    if (ch && (ch.message?.content || '').length) throw noLogprobsError();
+    return { tokens: [], ollamaRequests: data.ollamaRequests, elapsedMs: data.elapsedMs };
+  }
+
+  const map = new Map();
+  (info.top_logprobs || []).forEach(v => map.set(v.token, { token: v.token, logprob: v.logprob }));
+  if (info.token && !map.has(info.token)) map.set(info.token, { token: info.token, logprob: info.logprob });
+  const variants = Array.from(map.values());
+  const raw = variants.map(v => Math.exp(v.logprob));
+  const rawSum = raw.reduce((a, b) => a + b, 0) || 1;
+  variants.forEach((v, i) => { v.prob = raw[i]; v.normalizedProb = raw[i] / rawSum; });
+  // display smoothing (same as server.js)
+  const alpha = Math.min(Math.max(p.temperature, 0.05), 1);
+  const disp = variants.map(v => Math.pow(v.normalizedProb, alpha));
+  const dispSum = disp.reduce((a, b) => a + b, 0) || 1;
+  variants.forEach((v, i) => {
+    v.displayProb = disp[i] / dispSum;
+    v.displayToken = v.token.replace(/^\s+/, '');
+    v.leadingSpace = /^\s/.test(v.token);
+  });
+  variants.sort((a, b) => b.prob - a.prob);
+  return { tokens: variants, ollamaRequests: data.ollamaRequests, elapsedMs: data.elapsedMs };
+}
+
+/* ---------- helpers ported from server.js ---------- */
+function computeTokenDetails(list = []) {
+  const tokens = list.filter(e => e && typeof e.token === 'string').map(e => {
+    const logprob = typeof e.logprob === 'number' ? e.logprob : null;
+    return { token: e.token, logprob, prob: logprob != null ? Math.exp(logprob) : 0 };
+  });
+  const max = tokens.reduce((m, t) => Math.max(m, t.prob), 0);
+  tokens.forEach(t => { t.relProb = max > 0 ? t.prob / max : 0; });
+  return tokens;
+}
+
+function computeWordDetails(list = []) {
+  const words = [];
+  let cur = { text: '', logprobs: [], tokenCount: 0 };
+  const push = () => {
+    if (cur.text.trim()) words.push({ text: cur.text.trim(), logprobs: [...cur.logprobs], tokenCount: cur.tokenCount });
+    cur = { text: '', logprobs: [], tokenCount: 0 };
+  };
+  for (const e of list) {
+    const t = e?.token;
+    if (typeof t !== 'string') continue;
+    if (/^\s+$/u.test(t)) { push(); continue; }
+    cur.text += t; cur.tokenCount++;
+    if (typeof e.logprob === 'number') cur.logprobs.push(e.logprob);
+  }
+  push();
+  const details = words.map(w => {
+    const c = w.logprobs.length;
+    const sum = c ? w.logprobs.reduce((a, b) => a + b, 0) : null;
+    const avg = c ? sum / c : null;
+    return { text: w.text, tokenCount: w.tokenCount, logprobSum: sum, avgLogprob: avg, prob: typeof avg === 'number' ? Math.exp(avg) : 0 };
+  });
+  const pos = details.filter(d => d.prob > 0);
+  const max = pos.length ? Math.max(...pos.map(d => d.prob)) : 0;
+  const sum = pos.reduce((a, d) => a + d.prob, 0);
+  details.forEach(d => {
+    d.displayProb = max > 0 ? d.prob / max : 0;
+    d.normalizedProb = sum > 0 ? d.prob / sum : 0;
+    d.normalizedPercentage = d.normalizedProb * 100;
+  });
+  return details;
+}
+
+function stitchFirstWord(content) {
+  if (!content || !content.length) return null;
+  let word = '', lp = 0; const tokens = [];
+  for (let i = 0; i < content.length; i++) {
+    const t = content[i].token;
+    if (i > 0 && /^\s/.test(t)) break;
+    tokens.push(t); word += t; lp += (content[i].logprob || 0);
+    if (/[.,!?;]/.test(t)) break;
+  }
+  return { word: word.trim(), tokens, prob: Math.exp(lp) };
+}
+
+/* ---------- word probabilities ---------- */
+async function wordProbabilities(prompt, p, n, signal) {
+  const count = Math.min(Math.max(parseInt(n, 10) || 10, 1), 50);
+  const trimmed = prompt.trim();
+  const map = new Map();
+  let attempts = 0, reqs = 0;
+  const started = performance.now();
+  while (map.size < count && attempts < 3) {
+    let sys = systemPrompt(p.sysProb, p.language).replace('${count}', String(count));
+    if (map.size > 0) sys += ` The continuation must be unique and not match any of the following previous results: ${[...map.keys()].map(w => `"${w}"`).join(', ')}.`;
+    const need = count - map.size;
+    const body = {
+      model: p.model,
+      messages: [{ role: 'system', content: sys }, { role: 'user', content: trimmed }],
+      max_tokens: Math.max(p.max_tokens, need * 15), n: need,
+      temperature: p.temperature, frequency_penalty: p.frequency_penalty, presence_penalty: p.presence_penalty, top_p: p.top_p,
+      logprobs: true, think: false, reasoning_effort: 'none', top_logprobs: 1
+    };
+    const data = await callChat(body, { label: `word-probabilities (poging ${attempts + 1})`, signal });
+    reqs += data.ollamaRequests || 1;
+    if (lacksLogprobs(data)) throw noLogprobsError();
+    (data.choices || []).forEach(ch => {
+      const lps = (ch.logprobs?.content || []).map(t => ({ token: t.token, logprob: t.logprob }));
+      computeWordDetails(lps).forEach(d => {
+        const k = (d.text || '').trim();
+        if (!k || map.has(k)) return;
+        map.set(k, d);
+      });
+    });
+    attempts++;
+  }
+  const list = [...map.values()];
+  const max = list.length ? Math.max(...list.map(d => d.prob)) : 0;
+  const sum = list.reduce((a, d) => a + d.prob, 0);
+  list.forEach(d => {
+    d.displayProb = max > 0 ? d.prob / max : 0;
+    d.normalizedProb = sum > 0 ? d.prob / sum : 0;
+  });
+  const words = list.sort((a, b) => b.prob - a.prob).slice(0, count).map(d => ({
+    word: d.text, prob: d.prob, displayProb: d.displayProb, normalizedProb: d.normalizedProb,
+    avgLogprob: d.avgLogprob, tokenCount: d.tokenCount
+  }));
+  return { words, ollamaRequests: reqs, elapsedMs: Math.round(performance.now() - started) };
+}
+
+/* ---------- stitched words ---------- */
+async function stitchedWords(prompt, p, signal) {
+  const n = Math.min(Math.max(p.topK || 10, 1), 40);
+  const body = {
+    model: p.model,
+    messages: [{ role: 'system', content: systemPrompt(p.sysNext, p.language) }, { role: 'user', content: prompt }],
+    max_tokens: 5, n, temperature: p.temperature,
+    frequency_penalty: p.frequency_penalty, presence_penalty: p.presence_penalty, top_p: p.top_p,
+    logprobs: true, think: false, reasoning_effort: 'none'
+  };
+  const data = await callChat(body, { label: 'stitched', signal });
+  if (lacksLogprobs(data)) throw noLogprobsError();
+  const map = new Map();
+  (data.choices || []).forEach(ch => {
+    const r = stitchFirstWord(ch.logprobs?.content);
+    if (!r || !r.word) return;
+    const ex = map.get(r.word);
+    if (!ex || r.prob > ex.prob) map.set(r.word, r);
+  });
+  return { words: [...map.values()].sort((a, b) => b.prob - a.prob), ollamaRequests: data.ollamaRequests, elapsedMs: data.elapsedMs };
+}
+
+/* ---------- sentences ---------- */
+async function sentenceCandidates(prompt, p, { n, maxTokens, minWords = 0, maxWords = 0 }, signal) {
+  const count = Math.min(Math.max(parseInt(n, 10) || 10, 1), 25);
+  const unique = new Map();
+  let attempts = 0, reqs = 0, noLp = false;
+  const started = performance.now();
+  while (unique.size < count && attempts < 3) {
+    let sys = systemPrompt(p.sysSent, p.language);
+    if (minWords > 0 || maxWords > 0) {
+      if (minWords === maxWords) sys += ` Return exactly ${minWords} words.`;
+      else if (minWords > 0 && maxWords > 0) sys += ` Return between ${minWords} and ${maxWords} words while keeping the word count as low as possible.`;
+      else if (minWords > 0) sys += ` Return at least ${minWords} words.`;
+      else sys += ` Return at most ${maxWords} words.`;
+    }
+    if (unique.size > 0) sys += ` The continuation cannot match any of the following (case-insensitive): ${[...unique.keys()].map(s => `"${s}"`).join(', ')}.`;
+    const body = {
+      model: p.model,
+      messages: [{ role: 'system', content: sys }, { role: 'user', content: prompt }],
+      max_tokens: maxTokens, n: count - unique.size,
+      temperature: p.temperature, frequency_penalty: p.frequency_penalty, presence_penalty: p.presence_penalty, top_p: p.top_p,
+      logprobs: true, think: false, reasoning_effort: 'none'
+    };
+    const data = await callChat(body, { label: `sentences (poging ${attempts + 1})`, signal });
+    reqs += data.ollamaRequests || 1;
+    if (lacksLogprobs(data)) noLp = true;
+    for (const c of (data.choices || [])) {
+      const text = (c.message?.content || '').trim();
+      if (!text || unique.has(text)) continue;
+      const lps = (c.logprobs?.content || []).map(t => ({ token: t.token, logprob: t.logprob }));
+      unique.set(text, {
+        text, finish_reason: c.finish_reason,
+        total_logprob: lps.reduce((a, e) => a + (typeof e.logprob === 'number' ? e.logprob : 0), 0),
+        tokens: computeTokenDetails(lps),
+        words: computeWordDetails(lps)
+      });
+      if (unique.size >= count) break;
+    }
+    attempts++;
+  }
+  return { sentences: [...unique.values()], attempts, noLogprobs: noLp, ollamaRequests: Math.max(reqs, 1), elapsedMs: Math.round(performance.now() - started) };
+}
+
+// True when the model answered with text but without any token log probabilities.
+function lacksLogprobs(data) {
+  const ch = data.choices || [];
+  return ch.some(c => (c.message?.content || '').trim()) && !ch.some(c => c.logprobs?.content?.length);
+}
+
+/* =====================================================================
+   UI helpers
+   ===================================================================== */
+const promptEl = $('prompt');
+const fmtPct = (p, d = 2) => (p * 100).toLocaleString('nl-NL', { minimumFractionDigits: d, maximumFractionDigits: d }) + '%';
+const reqLabel = (n) => `${n} ${n === 1 ? 'verzoek' : 'verzoeken'}`;
+const doneLabel = (ms, n) => `${Math.round(ms).toLocaleString('nl-NL')} ms · ${reqLabel(n)}`;
+
+function setStatus(mode, text, title) {
+  const s = $('status');
+  s.className = 'pill status ' + mode;
+  s.querySelector('.t').textContent = text;
+  if (title) s.title = title; else s.removeAttribute('title');
+}
+function setPanelStatus(id, text, isErr = false) {
+  const el = $(id); el.textContent = text; el.classList.toggle('err', isErr);
+}
+function showNotice(msg, title = 'Er ging iets mis') {
+  $('noticeTitle').textContent = title; $('noticeText').textContent = msg; $('notice').classList.add('show');
+}
+function hideNotice() { $('notice').classList.remove('show'); }
+
+const runs = {};
+function startRun(key) { runs[key]?.abort(); const c = new AbortController(); runs[key] = c; return c; }
+const isCurrent = (key, c) => runs[key] === c && !c.signal.aborted;
+
+function handleError(e, statusId, key, c) {
+  if (e && e.name === 'AbortError') return;
+  if (key && c && !isCurrent(key, c)) return;
+  console.error(e);
+  const msg = (e && e.message) || 'Onbekende fout';
+  setStatus('error', 'Fout', msg.slice(0, 500));
+  if (statusId) setPanelStatus(statusId, msg, true);
+  showNotice(msg);
+}
+function ok(ms, n) { setStatus('idle', 'Klaar', doneLabel(ms, n)); hideNotice(); }
+
+// Insert a space between prompt and token when needed (same heuristic as app.js)
+function needsSpaceBefore(prompt, token) {
+  if (!token) return false;
+  if (/^\s/.test(token)) return false;
+  if (!prompt.trim()) return false;
+  if (/\s$/.test(prompt)) return false;
+  const m = prompt.match(/(\S)\s*$/); const last = m ? m[1] : '';
+  if (!last) return false;
+  if (/^["'`([\-{/:#@$]$/.test(last)) return false;
+  if (/^[',.;:!?)}%\]]+$/.test(token)) return false;
+  if (/^["'`\-]/.test(token)) return false;
+  return /^[A-Za-z0-9À-ɏ]/.test(token) && /[A-Za-z0-9À-ɏ]$/.test(last);
+}
+function appendText(t) {
+  const cur = promptEl.value;
+  promptEl.value = cur + (needsSpaceBefore(cur, t) ? ' ' : '') + t;
+  promptEl.focus();
+}
+const visibleWs = (s) => s.replace(/\n/g, '⏎').replace(/\t/g, '⇥').replace(/ /g, '␣');
+
+function renderSkeleton(container, n = 8) {
+  container.innerHTML = '';
+  for (let i = 0; i < n; i++) { const d = document.createElement('div'); d.className = 'skel'; d.style.animationDelay = (i * 60) + 'ms'; container.appendChild(d); }
+}
+function renderEmpty(container, msg) { container.innerHTML = ''; const d = document.createElement('div'); d.className = 'empty'; d.textContent = msg; container.appendChild(d); }
+
+/**
+ * Generic probability card grid.
+ * items: [{ label|labelNode, bar (0..1), pct (0..1), title, onClick, onNoSpace }]
+ */
+function renderCards(container, items, emptyMsg) {
+  container.innerHTML = '';
+  if (!items.length) { renderEmpty(container, emptyMsg); return; }
+  const maxBar = Math.max(...items.map(i => i.bar || 0), 1e-5);
+  items.forEach((it, idx) => {
+    const rel = Math.max(0, Math.min(1, (it.bar || 0) / maxBar));
+    const card = document.createElement('div');
+    card.className = 'tcard' + (rel > 0.6 ? ' hot' : '');
+    card.tabIndex = 0; card.setAttribute('role', 'button');
+    card.style.background = `color-mix(in srgb, #EEEBF7 ${Math.round(rel * 100)}%, #FFFFFF)`;
+    card.style.borderColor = `color-mix(in srgb, #AE9BF1 ${Math.round(rel * 55)}%, #E2E8F0)`;
+    card.title = [it.label, it.title].filter(Boolean).join('\n');
+
+    const rank = document.createElement('span'); rank.className = 'rank'; rank.textContent = '#' + (idx + 1);
+    const lbl = document.createElement('div'); lbl.className = 'lbl';
+    if (it.labelNode) lbl.appendChild(it.labelNode); else lbl.textContent = it.label;
+    const meter = document.createElement('div'); meter.className = 'meter';
+    const fill = document.createElement('i'); meter.appendChild(fill);
+    const pct = document.createElement('div'); pct.className = 'pct'; pct.textContent = fmtPct(it.pct ?? 0);
+    card.append(rank, lbl, meter, pct);
+    requestAnimationFrame(() => { fill.style.width = (Math.max(0, Math.min(1, it.bar || 0)) * 100).toFixed(1) + '%'; });
+
+    if (it.onNoSpace) {
+      const ns = document.createElement('button'); ns.className = 'nospace'; ns.type = 'button';
+      ns.textContent = 'zonder spatie'; ns.title = 'Voeg toe zonder spatie';
+      ns.addEventListener('click', (ev) => { ev.stopPropagation(); it.onNoSpace(); });
+      card.appendChild(ns);
+    }
+    const act = () => it.onClick && it.onClick();
+    card.addEventListener('click', act);
+    card.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); act(); } });
+    container.appendChild(card);
+  });
+}
+
+/* =====================================================================
+   Tabs: word / stitched / tokens (auto-refresh)
+   ===================================================================== */
+let activeTab = 'word';
+const emptyPromptMsg = 'Typ eerst het begin van een zin.';
+
+async function fetchWord() {
+  const prompt = promptEl.value;
+  const box = $('wordCards');
+  if (!prompt.trim()) { runs.word?.abort(); renderEmpty(box, emptyPromptMsg); setPanelStatus('wordStatus', ''); return; }
+  const c = startRun('word');
+  renderSkeleton(box, Math.min(intVal('wordCount', 10), 12));
+  setStatus('loading', 'Bezig…'); setPanelStatus('wordStatus', 'Woorden analyseren…');
+  try {
+    const r = await wordProbabilities(prompt, genParams(), intVal('wordCount', 10), c.signal);
+    if (!isCurrent('word', c)) return;
+    renderCards(box, r.words.map(w => ({
+      label: w.word, bar: w.displayProb, pct: w.prob,
+      title: `Kans ${fmtPct(w.prob)} · genormaliseerd ${fmtPct(w.normalizedProb)} · ${w.tokenCount} token(s)`,
+      onClick: () => { appendText(w.word); triggerUpdates(); }
+    })), 'Geen woorden ontvangen.');
+    setPanelStatus('wordStatus', r.words.length ? `${r.words.length} ${r.words.length === 1 ? 'kandidaat' : 'kandidaten'} · ${doneLabel(r.elapsedMs, r.ollamaRequests)}` : 'Geen woorden ontvangen.');
+    ok(r.elapsedMs, r.ollamaRequests);
+  } catch (e) {
+    if (isCurrent('word', c)) renderEmpty(box, 'Geen resultaat.');
+    handleError(e, 'wordStatus', 'word', c);
+  }
+}
+
+async function fetchStitched() {
+  const prompt = promptEl.value;
+  const box = $('stitchedCards');
+  if (!prompt.trim()) { runs.stitched?.abort(); renderEmpty(box, emptyPromptMsg); setPanelStatus('stitchedStatus', ''); return; }
+  const c = startRun('stitched');
+  renderSkeleton(box, 8);
+  setStatus('loading', 'Bezig…'); setPanelStatus('stitchedStatus', 'Kandidaten samenstellen…');
+  try {
+    const r = await stitchedWords(prompt, genParams(), c.signal);
+    if (!isCurrent('stitched', c)) return;
+    renderCards(box, r.words.map(w => ({
+      label: w.word, bar: w.prob, pct: w.prob,
+      title: `Tokens: [${w.tokens.map(t => `'${t}'`).join(', ')}]`,
+      onClick: () => { appendText(w.word); triggerUpdates(); }
+    })), 'Geen samengestelde woorden gevonden.');
+    setPanelStatus('stitchedStatus', `${r.words.length} unieke woorden gevonden · ${doneLabel(r.elapsedMs, r.ollamaRequests)}`);
+    ok(r.elapsedMs, r.ollamaRequests);
+  } catch (e) {
+    if (isCurrent('stitched', c)) renderEmpty(box, 'Geen resultaat.');
+    handleError(e, 'stitchedStatus', 'stitched', c);
+  }
+}
+
+function tokenLabelNode(tok) {
+  const frag = document.createDocumentFragment();
+  if (!tok.trim()) { const s = document.createElement('span'); s.className = 'ws'; s.textContent = visibleWs(tok); frag.appendChild(s); return frag; }
+  const lead = tok.match(/^\s+/);
+  if (lead) { const s = document.createElement('span'); s.className = 'ws'; s.textContent = visibleWs(lead[0]); frag.appendChild(s); }
+  frag.appendChild(document.createTextNode(tok.replace(/^\s+/, '')));
+  return frag;
+}
+
+async function fetchTokens() {
+  const prompt = promptEl.value;
+  const box = $('tokenCards');
+  if (!prompt.trim()) { runs.tokens?.abort(); renderEmpty(box, emptyPromptMsg); setPanelStatus('tokensStatus', ''); return; }
+  const c = startRun('tokens');
+  renderSkeleton(box, 8);
+  setStatus('loading', 'Bezig…'); setPanelStatus('tokensStatus', 'Kansverdeling ophalen…');
+  try {
+    const r = await nextTokenLogprobs(prompt, genParams(), c.signal);
+    if (!isCurrent('tokens', c)) return;
+    renderCards(box, r.tokens.map(t => ({
+      labelNode: tokenLabelNode(t.token), bar: t.displayProb ?? t.prob, pct: t.displayProb ?? t.prob,
+      title: `${fmtPct(t.prob)} ruw · ${fmtPct(t.displayProb ?? t.prob)} weergave`,
+      onClick: () => { appendText(t.token); triggerUpdates(); },
+      onNoSpace: () => { promptEl.value += t.token.replace(/^\s+/, ''); promptEl.focus(); triggerUpdates(); }
+    })), 'Geen kandidaten ontvangen. Ondersteunt dit model logprobs?');
+    setPanelStatus('tokensStatus', `${r.tokens.length} tokens · ${doneLabel(r.elapsedMs, r.ollamaRequests)}`);
+    ok(r.elapsedMs, r.ollamaRequests);
+  } catch (e) {
+    if (isCurrent('tokens', c)) renderEmpty(box, 'Geen resultaat.');
+    handleError(e, 'tokensStatus', 'tokens', c);
+  }
+}
+
+function clearResults() {
+  const msg = promptEl.value.trim() ? 'Even wachten…' : emptyPromptMsg;
+  ['word', 'stitched', 'tokens'].forEach(k => runs[k]?.abort());
+  renderEmpty($('wordCards'), msg); renderEmpty($('stitchedCards'), msg); renderEmpty($('tokenCards'), msg);
+}
+function triggerUpdates() {
+  clearTimeout(debounce);
+  clearResults();
+  if (activeTab === 'word') fetchWord();
+  else if (activeTab === 'stitched') fetchStitched();
+  else if (activeTab === 'tokens') fetchTokens();
+}
+let debounce;
+function scheduleFetch() { clearResults(); clearTimeout(debounce); debounce = setTimeout(triggerUpdates, 400); }
+
+$('tabs').addEventListener('click', (e) => {
+  const btn = e.target.closest('.tab'); if (!btn) return;
+  activeTab = btn.dataset.tab;
+  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b === btn)));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + activeTab));
+  hideTip();
+  if (activeTab === 'word') fetchWord();
+  else if (activeTab === 'stitched') fetchStitched();
+  else if (activeTab === 'tokens') fetchTokens();
+});
+
+/* =====================================================================
+   Token tree
+   ===================================================================== */
+const tree = { root: null, rootPrompt: '' };
+const tip = $('tip');
+function showTip(ev, html) {
+  tip.innerHTML = html; tip.style.opacity = '1';
+  const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = ev.clientX + pad, y = ev.clientY + pad;
+  if (x + w > innerWidth - 8) x = ev.clientX - w - pad;
+  if (y + h > innerHeight - 8) y = ev.clientY - h - pad;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+function hideTip() { tip.style.opacity = '0'; }
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function childText(base, token) { return base + (needsSpaceBefore(base, token) ? ' ' : '') + token; }
+
+async function expandNode(node, breadth, p, signal) {
+  const r = await nextTokenLogprobs(node.text, p, signal);
+  node.children = r.tokens.slice(0, breadth).map(t => ({
+    token: t.token, prob: t.prob, displayProb: t.displayProb, text: childText(node.text, t.token), children: []
+  }));
+  return r.ollamaRequests || 1;
+}
+
+function parsePattern(str) {
+  let arr = (str || '').split(',').map(s => parseInt(s.trim(), 10)).filter(n => Number.isFinite(n) && n > 0);
+  if (!arr.length) arr = [3, 3, 3];
+  return arr.slice(0, 15).map(b => Math.min(b, 8));
+}
+
+async function buildTree() {
+  const btn = $('buildTreeBtn');
+  if (runs.tree && !runs.tree.signal.aborted && btn.dataset.busy === '1') { runs.tree.abort(); return; }
+  const prompt = promptEl.value;
+  if (!prompt.trim()) { setPanelStatus('treeStatus', 'Typ eerst het begin van een zin.', true); return; }
+  const pattern = parsePattern($('branchPattern').value);
+  const c = startRun('tree');
+  const p = genParams();
+  btn.dataset.busy = '1'; btn.textContent = 'Stoppen';
+  setStatus('loading', 'Bezig…'); setPanelStatus('treeStatus', `Boom bouwen met patroon [${pattern.join(',')}]…`);
+  $('tree').innerHTML = '<div class="placeholder">Boom wordt gebouwd…</div>';
+  const started = performance.now();
+  let reqs = 0;
+  const root = { text: prompt, children: [] };
+  const expand = async (node, level) => {
+    if (level >= pattern.length) return;
+    const used = await expandNode(node, pattern[level], p, c.signal);
+    reqs += used;
+    await Promise.all(node.children.map(ch => expand(ch, level + 1)));
+  };
+  try {
+    await expand(root, 0);
+    if (!isCurrent('tree', c)) return;
+    tree.root = root; tree.rootPrompt = prompt;
+    renderTree();
+    const ms = performance.now() - started;
+    setPanelStatus('treeStatus', `Klaar · patroon [${pattern.join(',')}] · ${doneLabel(ms, reqs)}`);
+    ok(ms, reqs);
+  } catch (e) {
+    if (e && e.name === 'AbortError') { setPanelStatus('treeStatus', 'Gestopt.'); setStatus('idle', 'Klaar'); $('tree').innerHTML = '<div class="placeholder">Gestopt.</div>'; }
+    else { $('tree').innerHTML = '<div class="placeholder">Geen boom.</div>'; handleError(e, 'treeStatus'); }
+  } finally {
+    btn.dataset.busy = ''; btn.textContent = 'Boom bouwen';
+  }
+}
+
+function svgEl(tag, attrs = {}, parent) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const k in attrs) el.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(el);
+  return el;
+}
+
+function renderTree() {
+  const host = $('tree');
+  const root = tree.root;
+  host.innerHTML = '';
+  if (!root || !root.children.length) { host.innerHTML = '<div class="placeholder">Geen boomdata ontvangen.</div>'; return; }
+
+  const colW = 176, rowH = 40, nodeW = 132, nodeH = 30, padX = 20, padY = 20, rootW = 150;
+  let leaf = 0, maxDepth = 0;
+  const nodes = [], links = [];
+  (function layout(node, depth) {
+    maxDepth = Math.max(maxDepth, depth);
+    node._d = depth;
+    node._x = depth === 0 ? padX : padX + rootW + 44 + (depth - 1) * colW;
+    nodes.push(node);
+    const kids = node.children || [];
+    if (!kids.length) { node._y = padY + leaf * rowH; leaf++; }
+    else {
+      kids.forEach(k => { layout(k, depth + 1); links.push([node, k]); });
+      node._y = (kids[0]._y + kids[kids.length - 1]._y) / 2;
+    }
+  })(root, 0);
+
+  const W = padX * 2 + rootW + 44 + Math.max(0, maxDepth - 1) * colW + nodeW + 16;
+  const H = padY * 2 + Math.max(0, leaf - 1) * rowH + nodeH;
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': 'Tokenboom' });
+  const defs = svgEl('defs', {}, svg);
+  const g = svgEl('linearGradient', { id: 'treeBar', x1: 0, x2: 1, y1: 0, y2: 0 }, defs);
+  svgEl('stop', { offset: '0', 'stop-color': '#AE9BF1' }, g);
+  svgEl('stop', { offset: '1', 'stop-color': '#5FC28F' }, g);
+
+  const linkLayer = svgEl('g', {}, svg);
+  links.forEach(([a, b]) => {
+    const aw = a._d === 0 ? rootW : nodeW;
+    const x1 = a._x + aw, y1 = a._y + nodeH / 2, x2 = b._x, y2 = b._y + nodeH / 2, mx = (x1 + x2) / 2;
+    const pr = Math.max(b.displayProb ?? b.prob ?? 0, 0.001);
+    svgEl('path', { class: 't-link', d: `M${x1} ${y1} C${mx} ${y1},${mx} ${y2},${x2} ${y2}`, 'stroke-width': (1 + pr * 12).toFixed(2), 'stroke-opacity': (0.22 + pr * 0.6).toFixed(2) }, linkLayer);
+  });
+
+  nodes.forEach(node => {
+    const isRoot = node._d === 0;
+    const w = isRoot ? rootW : nodeW;
+    const grp = svgEl('g', { class: 't-node' + (isRoot ? ' root' : ''), transform: `translate(${node._x},${node._y})`, tabindex: isRoot ? -1 : 0 }, svg);
+    svgEl('rect', { class: 'box', width: w, height: nodeH, rx: 10 }, grp);
+    if (isRoot) {
+      const tail = node.text.length > 18 ? '…' + node.text.slice(-17) : node.text;
+      const t = svgEl('text', { class: 'tok', x: 12, y: 19 }, grp); t.textContent = tail;
+      grp.addEventListener('mousemove', ev => showTip(ev, `<strong>Startpunt</strong><br>${esc(node.text)}`));
+      grp.addEventListener('mouseleave', hideTip);
+      return;
+    }
+    const pr = node.displayProb ?? node.prob ?? 0;
+    const label = node.token.trim() ? node.token.trim() : visibleWs(node.token);
+    const t = svgEl('text', { class: 'tok', x: 10, y: 18 }, grp); t.textContent = label.length > 11 ? label.slice(0, 10) + '…' : label;
+    const pt = svgEl('text', { class: 'p', x: w - 8, y: 18, 'text-anchor': 'end' }, grp); pt.textContent = Math.round(pr * 100) + '%';
+    svgEl('rect', { class: 'bar-bg', x: 6, y: nodeH - 6, width: w - 12, height: 3, rx: 1.5 }, grp);
+    svgEl('rect', { x: 6, y: nodeH - 6, width: Math.max(0, (w - 12) * pr).toFixed(1), height: 3, rx: 1.5, fill: 'url(#treeBar)' }, grp);
+    if (!node.children || !node.children.length) {
+      svgEl('circle', { class: 'more', cx: w + 10, cy: nodeH / 2, r: 7 }, grp);
+      const m = svgEl('text', { class: 'more-t', x: w + 10, y: nodeH / 2 + 4, 'text-anchor': 'middle' }, grp); m.textContent = '+';
+    }
+    grp.addEventListener('mousemove', ev => showTip(ev, `<strong>${esc(node.token)}</strong><br>${esc(node.text)}<br><small>Ruw ${fmtPct(node.prob ?? 0)} · weergave ${fmtPct(pr)}</small>`));
+    grp.addEventListener('mouseleave', hideTip);
+    const act = () => onTreeNodeClick(node, grp);
+    grp.addEventListener('click', act);
+    grp.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); act(); } });
+  });
+
+  host.appendChild(svg);
+}
+
+async function onTreeNodeClick(node, grp) {
+  hideTip();
+  if (node.token) {
+    const target = node.text, cur = promptEl.value;
+    if (target.startsWith(cur)) promptEl.value = cur + target.slice(cur.length);
+    else if (tree.rootPrompt && target.startsWith(tree.rootPrompt)) promptEl.value = target;
+    else appendText(node.token);
+    triggerUpdates();
+  }
+  if (!(node.children && node.children.length)) {
+    grp.classList.add('busy');
+    setPanelStatus('treeStatus', 'Knoop uitklappen…');
+    setStatus('loading', 'Bezig…');
+    const t0 = performance.now();
+    try {
+      const n = await expandNode(node, 3, genParams());
+      renderTree();
+      const ms = performance.now() - t0;
+      setPanelStatus('treeStatus', `Uitgeklapt · ${doneLabel(ms, n)}`);
+      ok(ms, n);
+    } catch (e) { grp.classList.remove('busy'); handleError(e, 'treeStatus'); }
+  }
+}
+$('buildTreeBtn').addEventListener('click', buildTree);
+
+/* =====================================================================
+   Sentences
+   ===================================================================== */
+function scaleColor(t) {
+  t = Math.max(0, Math.min(1, t));
+  const lerp = (a, b, u) => Math.round(a + (b - a) * u);
+  const mix = (c1, c2, u) => '#' + [0, 2, 4].map(i => lerp(parseInt(c1.substr(i, 2), 16), parseInt(c2.substr(i, 2), 16), u).toString(16).padStart(2, '0')).join('');
+  return t <= 0.5 ? mix('EF4444', '3B82F6', t / 0.5) : mix('3B82F6', '22C55E', (t - 0.5) / 0.5);
+}
+
+function renderSentences(list) {
+  const box = $('sentencesList');
+  box.innerHTML = '';
+  if (!list.length) { renderEmpty(box, 'Geen zinnen ontvangen.'); return; }
+  list.forEach((s, idx) => {
+    const item = document.createElement('div');
+    item.className = 'sent'; item.tabIndex = 0; item.setAttribute('role', 'button');
+    const tokCount = (s.tokens && s.tokens.length) || 1;
+    const geom = Math.exp((s.total_logprob ?? 0) / tokCount);
+
+    const head = document.createElement('div'); head.className = 'sent-head';
+    const badge = document.createElement('span'); badge.className = 'pill'; badge.textContent = 'P ' + fmtPct(geom);
+    badge.title = 'Geometrisch gemiddelde van de tokenkansen';
+    const meta = document.createElement('span'); meta.textContent = `#${idx + 1} · ${s.words?.length || 0} ${s.words?.length === 1 ? 'woord' : 'woorden'} · ${s.tokens?.length || 0} tokens`;
+    head.append(badge, meta);
+    item.appendChild(head);
+
+    const words = document.createElement('div'); words.className = 'words';
+    if (Array.isArray(s.words) && s.words.length) {
+      s.words.forEach(w => {
+        const p = Math.exp(w.avgLogprob ?? -99);
+        const el = document.createElement('div'); el.className = 'w';
+        const sp = document.createElement('span'); sp.textContent = w.text; sp.style.borderBottomColor = scaleColor(p);
+        sp.title = `gem. logprob ${w.avgLogprob?.toFixed(3)} · ${w.tokenCount} token(s)`;
+        const em = document.createElement('em'); em.textContent = fmtPct(p, 1);
+        el.append(sp, em); words.appendChild(el);
+      });
+    } else {
+      const plain = document.createElement('div'); plain.textContent = s.text; plain.style.cssText = 'font-size:17px;color:var(--ink);font-weight:500';
+      words.appendChild(plain);
+    }
+    item.appendChild(words);
+
+    if (Array.isArray(s.tokens) && s.tokens.length) {
+      const toks = document.createElement('div'); toks.className = 'toks';
+      s.tokens.forEach(tk => {
+        const col = scaleColor(tk.relProb ?? 0);
+        const el = document.createElement('div'); el.className = 'tk';
+        const sp = document.createElement('span'); sp.textContent = tk.token.trim() ? tk.token : visibleWs(tk.token);
+        sp.style.background = col + '22'; sp.style.boxShadow = `inset 0 -2px 0 ${col}`;
+        sp.title = `tokenkans ${fmtPct(tk.prob)}`;
+        const em = document.createElement('em'); em.textContent = fmtPct(tk.prob, 1);
+        el.append(sp, em); toks.appendChild(el);
+      });
+      item.appendChild(toks);
+    }
+
+    const act = () => { appendText(s.text); triggerUpdates(); };
+    item.addEventListener('click', act);
+    item.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); act(); } });
+    box.appendChild(item);
+  });
+}
+
+async function fetchSentences() {
+  const btn = $('fetchSentencesBtn');
+  if (btn.dataset.busy === '1') { runs.sentences?.abort(); return; }
+  const prompt = promptEl.value;
+  const box = $('sentencesList');
+  if (!prompt.trim()) { renderEmpty(box, emptyPromptMsg); return; }
+  const c = startRun('sentences');
+  btn.dataset.busy = '1'; btn.textContent = 'Stoppen';
+  box.innerHTML = ''; for (let i = 0; i < 3; i++) { const d = document.createElement('div'); d.className = 'skel'; box.appendChild(d); }
+  setStatus('loading', 'Bezig…'); setPanelStatus('sentStatus', 'Zinnen genereren…');
+  const words = Math.max(0, parseInt($('sentNumWords').value, 10) || 0);
+  try {
+    const r = await sentenceCandidates(prompt, genParams(), {
+      n: intVal('nSentences', 10), maxTokens: intVal('sentMaxTokens', 64), minWords: words, maxWords: words
+    }, c.signal);
+    if (!isCurrent('sentences', c)) return;
+    renderSentences(r.sentences);
+    setPanelStatus('sentStatus', `${r.sentences.length} zinnen · ${doneLabel(r.elapsedMs, r.ollamaRequests)}` + (r.noLogprobs ? ' · dit model gaf geen tokenkansen, dus zonder kleuren' : ''));
+    ok(r.elapsedMs, r.ollamaRequests);
+  } catch (e) {
+    if (e && e.name === 'AbortError') { setPanelStatus('sentStatus', 'Gestopt.'); setStatus('idle', 'Klaar'); renderEmpty(box, 'Gestopt.'); }
+    else { renderEmpty(box, 'Geen resultaat.'); handleError(e, 'sentStatus'); }
+  } finally {
+    btn.dataset.busy = ''; btn.textContent = 'Zinnen ophalen';
+  }
+}
+$('fetchSentencesBtn').addEventListener('click', fetchSentences);
+
+/* =====================================================================
+   Sources: connection, model lists, switching
+   ===================================================================== */
+function setConn(state, text) {
+  const el = $('connStatus');
+  el.className = 'pill' + (state === 'err' ? ' status error' : state === 'busy' ? ' status loading' : state === 'warn' ? ' warn' : '');
+  el.querySelector('span:last-child').textContent = text;
+}
+function addOption(parent, value, label) {
+  const o = document.createElement('option'); o.value = value; o.textContent = label; parent.appendChild(o); return o;
+}
+
+/* ---------- Ollama ---------- */
+let currentOllamaModel = '';
+async function initOllama() {
+  const sel = $('ollamaModel');
+  setConn('busy', 'Verbinden…');
+  try {
+    const models = await listModels();
+    sel.innerHTML = '';
+    if (!models.length) {
+      addOption(sel, '', 'Geen modellen gevonden');
+      setConn('err', 'Verbonden, maar geen modellen');
+      showNotice('Ollama draait, maar er zijn geen modellen geïnstalleerd. Installeer er een, bijvoorbeeld met: ollama pull llama3.2', 'Geen modellen');
+      return false;
+    }
+    models.forEach(m => addOption(sel, m.name, m.name));
+    const saved = store.ollamaModel || store.model;
+    if (saved && models.some(m => m.name === saved)) sel.value = saved; else sel.selectedIndex = 0;
+    currentOllamaModel = sel.value;
+    setConn('ok', `Verbonden · ${models.length} ${models.length === 1 ? 'model' : 'modellen'}`);
+    hideNotice(); saveStore();
+    return true;
+  } catch (e) {
+    sel.innerHTML = '<option value="">Fout bij laden</option>';
+    setConn('err', 'Niet verbonden');
+    setStatus('error', 'Fout', e.message);
+    showNotice(e.message, 'Geen verbinding met Ollama');
+    return false;
+  }
+}
+$('ollamaModel').addEventListener('change', () => {
+  const next = $('ollamaModel').value;
+  if (currentOllamaModel && currentOllamaModel !== next) unloadModel(currentOllamaModel);
+  currentOllamaModel = next;
+  saveStore(); triggerUpdates();
+});
+$('connectBtn').addEventListener('click', async () => { saveStore(); if (await initOllama()) triggerUpdates(); });
+$('ollamaUrl').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('connectBtn').click(); } });
+
+/* ---------- In the browser (WebLLM) ---------- */
+function webllmProgress(frac, text) {
+  const bar = $('webllmProgress');
+  if (frac == null) { bar.hidden = true; } else { bar.hidden = false; $('webllmBar').style.width = Math.round(frac * 100) + '%'; }
+  if (text != null) $('webllmText').textContent = text;
+}
+const WEBLLM_INFO = 'Het model draait op je eigen videokaart via WebGPU. Bij de eerste keer laden wordt het gedownload (de grootte staat bij het model). Daarna staat het in de cache van je browser. Werkt in een recente Chrome of Edge.';
+async function listWebllmModels() {
+  const sel = $('webllmModel');
+  const gpu = await checkWebGPU();
+  if (!gpu.ok) {
+    sel.innerHTML = '<option value="">Niet beschikbaar</option>';
+    $('webllmLoad').disabled = true;
+    setConn('err', 'WebGPU niet beschikbaar');
+    showNotice(gpu.reason + ' Kies anders Ollama of een API-sleutel als bron.', 'Model in de browser kan hier niet');
+    return false;
+  }
+  if (wl.listed) return true;
+  setConn('busy', 'Bibliotheek laden…');
+  const lib = await loadWebllmLib();
+  const all = (lib.prebuiltAppConfig?.model_list || []).filter(m =>
+    (!m.model_type || m.model_type === lib.ModelType?.LLM) && !/embed|vision/i.test(m.model_id) &&
+    (gpu.f16 || !(m.required_features || []).includes('shader-f16')));
+  const quant = gpu.f16 ? '-q4f16_1-MLC' : '-q4f32_1-MLC';
+  sel.innerHTML = '';
+  const rec = document.createElement('optgroup'); rec.label = 'Aanbevolen';
+  const used = new Set();
+  WL_RECOMMENDED.forEach(([base, label]) => {
+    const m = all.find(x => x.model_id === base + quant);
+    if (!m) return;
+    used.add(m.model_id);
+    addOption(rec, m.model_id, `${label} · ±${gb(m.vram_required_MB || 0)}`);
+  });
+  if (rec.children.length) sel.appendChild(rec);
+  const rest = document.createElement('optgroup'); rest.label = 'Alle andere modellen';
+  all.filter(m => !used.has(m.model_id)).sort((a, b) => (a.vram_required_MB || 0) - (b.vram_required_MB || 0))
+    .forEach(m => addOption(rest, m.model_id, `${m.model_id.replace(/-MLC$/, '')} · ±${gb(m.vram_required_MB || 0)}`));
+  if (rest.children.length) sel.appendChild(rest);
+  if (store.webllmModel && all.some(m => m.model_id === store.webllmModel)) sel.value = store.webllmModel;
+  wl.listed = true;
+  return true;
+}
+async function isCached(id) {
+  try { return wl.lib?.hasModelInCache ? await wl.lib.hasModelInCache(id) : false; } catch { return false; }
+}
+async function loadWebllmModel() {
+  const id = $('webllmModel').value;
+  if (!id || wl.loading) return false;
+  if (wl.loadedId === id) { setConn('ok', 'Model geladen'); return true; }
+  wl.loading = true;
+  $('webllmLoad').disabled = true; $('webllmUnload').disabled = true;
+  setConn('busy', 'Model laden…'); setStatus('loading', 'Model laden…');
+  webllmProgress(0, 'Voorbereiden…');
+  try {
+    const lib = await loadWebllmLib();
+    const cb = (r) => webllmProgress(typeof r?.progress === 'number' ? r.progress : null, r?.text || 'Laden…');
+    if (!wl.engine) wl.engine = await lib.CreateMLCEngine(id, { initProgressCallback: cb });
+    else { wl.engine.setInitProgressCallback?.(cb); await wl.engine.reload(id); }
+    wl.loadedId = id;
+    webllmProgress(null, `${id} staat klaar in je browser. ${WEBLLM_INFO.split('. ').slice(-1)[0]}`);
+    setConn('ok', 'Model geladen'); setStatus('idle', 'Klaar'); hideNotice();
+    saveStore(); updateProviderUI();
+    return true;
+  } catch (e) {
+    wl.loadedId = null;
+    webllmProgress(null, WEBLLM_INFO);
+    const msg = (e?.message || String(e));
+    const hint = /memory|OOM|allocate|device lost/i.test(msg) ? ' Waarschijnlijk is er te weinig videogeheugen: kies een kleiner model.' : '';
+    setConn('err', 'Laden mislukt'); setStatus('error', 'Fout', msg);
+    showNotice('Het model kon niet worden geladen: ' + msg + hint, 'Model in de browser');
+    return false;
+  } finally {
+    wl.loading = false;
+    $('webllmLoad').disabled = false; $('webllmUnload').disabled = false;
+  }
+}
+async function initWebllm() {
+  try {
+    if (!(await listWebllmModels())) return false;
+  } catch (e) {
+    setConn('err', 'Niet beschikbaar');
+    showNotice(e.message, 'Model in de browser');
+    return false;
+  }
+  const id = $('webllmModel').value;
+  if (wl.loadedId && wl.loadedId === id) { setConn('ok', 'Model geladen'); return true; }
+  if (await isCached(id)) return loadWebllmModel();   // already downloaded before: load without asking
+  setConn('warn', 'Klik op Model laden');
+  webllmProgress(null, WEBLLM_INFO);
+  return false;
+}
+$('webllmLoad').addEventListener('click', async () => { if (await loadWebllmModel()) triggerUpdates(); });
+$('webllmUnload').addEventListener('click', async () => {
+  try { await wl.engine?.unload(); } catch { /* ignore */ }
+  wl.loadedId = null; setConn('warn', 'Klik op Model laden'); webllmProgress(null, WEBLLM_INFO); updateProviderUI();
+});
+$('webllmModel').addEventListener('change', async () => {
+  saveStore();
+  if (wl.loadedId && wl.loadedId === $('webllmModel').value) { setConn('ok', 'Model geladen'); return; }
+  if (await isCached($('webllmModel').value)) { if (await loadWebllmModel()) triggerUpdates(); }
+  else setConn('warn', wl.loadedId ? `Nog actief: ${wl.loadedId.replace(/-MLC$/, '')} · klik op Model laden` : 'Klik op Model laden');
+});
+
+/* ---------- API key (OpenAI-compatible) ---------- */
+let apiModelsFor = '';
+async function fetchApiModels() {
+  const base = apiBase(), sel = $('apiModel');
+  setConn('busy', 'Modellen ophalen…');
+  let res, data;
+  try {
+    res = await fetch(base + '/models', { headers: apiKey() ? { Authorization: 'Bearer ' + apiKey() } : {} });
+    data = await res.json();
+  } catch {
+    setConn('err', 'Niet bereikbaar');
+    throw new Error(`Ik kan de modellenlijst van ${hostOf(base)} niet ophalen. Controleer het adres. Je kunt ook zelf een model-id typen.`);
+  }
+  if (!res.ok) { setConn('err', 'Fout'); throw new Error(apiErrorMessage(res.status, JSON.stringify(data))); }
+  const list = Array.isArray(data.data) ? data.data : (Array.isArray(data) ? data : []);
+  const hasMeta = list.some(m => Array.isArray(m.supported_parameters));
+  const free = (m) => m.pricing && Number(m.pricing.prompt) === 0 && Number(m.pricing.completion) === 0;
+  const lp = (m) => (m.supported_parameters || []).includes('logprobs');
+  const label = (m) => (m.name || m.id) + (free(m) ? ' (gratis)' : '') + ((m.supported_parameters || []).includes('reasoning') ? ' · denkt eerst na' : '');
+  const byName = (a, b) => String(a.name || a.id).localeCompare(String(b.name || b.id));
+  sel.innerHTML = '';
+  const group = (title, items) => {
+    if (!items.length) return;
+    const g = document.createElement('optgroup'); g.label = title;
+    items.sort(byName).forEach(m => addOption(g, m.id, label(m)));
+    sel.appendChild(g);
+  };
+  if (hasMeta) {
+    group('Gratis · met tokenkansen', list.filter(m => free(m) && lp(m)));
+    group('Betaald · met tokenkansen', list.filter(m => !free(m) && lp(m)));
+    group('Zonder tokenkansen (werkt niet voor deze demo)', list.filter(m => !lp(m)));
+  } else {
+    group('Modellen', list.slice());
+  }
+  if (!sel.options.length) addOption(sel, '', 'Geen modellen gevonden');
+  if (store.apiModel && list.some(m => m.id === store.apiModel)) sel.value = store.apiModel;
+  else sel.selectedIndex = 0;
+  apiModelsFor = base;
+  const nGood = hasMeta ? list.filter(lp).length : list.length;
+  saveStore();
+  return { total: list.length, nGood, hasMeta };
+}
+async function initApi() {
+  showApiCount();
+  if (!apiKey()) {
+    setConn('warn', 'Vul je API-sleutel in');
+    if (apiModelsFor !== apiBase()) { try { await fetchApiModels(); } catch { /* list needs a key on some services */ } }
+    setConn('warn', 'Vul je API-sleutel in');
+    return false;
+  }
+  if (apiModelsFor !== apiBase()) {
+    try { await fetchApiModels(); }
+    catch (e) { if (!$('apiModelManual').value.trim()) { showNotice(e.message, 'API'); return false; } }
+  }
+  if (!currentModelId()) { setConn('warn', 'Kies een model'); return false; }
+  setConn('ok', `${hostOf(apiBase())} · ${currentModelId()}`);
+  hideNotice();
+  return true;
+}
+$('apiFetchModels').addEventListener('click', async () => {
+  apiModelsFor = '';
+  try { const r = await fetchApiModels(); setConn('ok', r.hasMeta ? `${r.nGood} modellen met tokenkansen` : `${r.total} modellen`); hideNotice(); if (apiKey()) triggerUpdates(); }
+  catch (e) { showNotice(e.message, 'API'); }
+});
+$('apiModel').addEventListener('change', () => { saveStore(); if (apiKey()) { setConn('ok', `${hostOf(apiBase())} · ${currentModelId()}`); triggerUpdates(); } });
+$('apiModelManual').addEventListener('change', () => { saveStore(); if (apiKey() && currentModelId()) { setConn('ok', `${hostOf(apiBase())} · ${currentModelId()}`); triggerUpdates(); } });
+$('apiBase').addEventListener('change', () => { apiModelsFor = ''; saveStore(); updateProviderUI(); activateProvider(); });
+document.querySelectorAll('[data-base]').forEach(b => b.addEventListener('click', () => {
+  $('apiBase').value = b.dataset.base; apiModelsFor = ''; saveStore(); updateProviderUI(); activateProvider();
+}));
+function rememberKey() {
+  try {
+    if ($('apiRemember').checked && apiKey()) localStorage.setItem(KEY_STORE, apiKey());
+    else localStorage.removeItem(KEY_STORE);
+  } catch { /* ignore */ }
+}
+$('apiKey').addEventListener('change', () => { rememberKey(); activateProvider(); });
+$('apiKey').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('apiKey').blur(); } });
+$('apiRemember').addEventListener('change', rememberKey);
+try { const k = localStorage.getItem(KEY_STORE); if (k) { $('apiKey').value = k; $('apiRemember').checked = true; } } catch { /* ignore */ }
+
+/* ---------- switching sources ---------- */
+function treeRequestEstimate() {
+  const pat = parsePattern($('branchPattern').value);
+  let total = 0, width = 1;
+  pat.forEach(b => { total += width; width *= Math.min(b, maxTopLogprobs() + 1); });
+  return total;
+}
+function updateEstimates() {
+  const n = treeRequestEstimate();
+  $('treeEstimate').textContent = `≈ ${n} ${n === 1 ? 'verzoek' : 'verzoeken'}`;
+  const s = Math.min(Math.max(intVal('topK', 64), 1), 40);
+  $('stitchedEstimate').textContent = provider() === 'ollama' ? '' : `${s} verzoeken per keer`;
+}
+function updateProviderUI() {
+  const p = provider();
+  document.querySelectorAll('#providerSeg [data-provider]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.provider === p)));
+  document.querySelectorAll('.prov').forEach(el => el.classList.toggle('active', el.dataset.for === p));
+  $('topKHint').textContent = p === 'webllm' ? 'alternatieven per token (max. 5 in de browser)' : 'alternatieven per token (max. 20)';
+  const host = hostOf(apiBase());
+  $('kicker').textContent = p === 'webllm' ? 'Live demo · model draait in je browser'
+    : p === 'api' ? `Live demo · model via ${host}` : 'Live demo · lokaal model via Ollama';
+  $('privacyNote').textContent = p === 'webllm' ? 'Je tekst verlaat je computer niet: het model draait in je browser.'
+    : p === 'api' ? `Je tekst gaat naar ${host}.` : 'Je tekst gaat alleen naar je eigen Ollama.';
+  updateEstimates();
+}
+let activation = 0;
+async function activateProvider(first = false) {
+  const my = ++activation;
+  updateProviderUI();
+  hideNotice();
+  ['word', 'stitched', 'tokens', 'tree', 'sentences'].forEach(k => runs[k]?.abort());
+  const p = provider();
+  const ok = p === 'webllm' ? await initWebllm() : p === 'api' ? await initApi() : await initOllama();
+  if (my !== activation) return;
+  if (ok) triggerUpdates();
+  else {
+    clearResults();
+    if (first || p !== 'ollama') toggleSettings(true);
+  }
+}
+document.querySelectorAll('#providerSeg [data-provider]').forEach(b => b.addEventListener('click', () => {
+  if (provider() === b.dataset.provider) return;
+  $('provider').value = b.dataset.provider; saveStore(); activateProvider();
+}));
+$('branchPattern').addEventListener('input', updateEstimates);
+$('topK').addEventListener('input', updateEstimates);
+
+/* =====================================================================
+   Wiring
+   ===================================================================== */
+function toggleSettings(force) {
+  const wrap = $('settingsWrap');
+  const open = typeof force === 'boolean' ? force : wrap.dataset.open !== 'true';
+  wrap.dataset.open = String(open);
+  $('settingsToggle').setAttribute('aria-expanded', String(open));
+}
+$('settingsToggle').addEventListener('click', () => toggleSettings());
+$('noticeSettings').addEventListener('click', () => {
+  toggleSettings(true);
+  const focusId = { ollama: 'ollamaUrl', webllm: 'webllmModel', api: 'apiKey' }[provider()];
+  setTimeout(() => $(focusId)?.focus(), 320);
+});
+
+const updateTemp = () => { $('tempVal').textContent = numVal('temp', 1).toFixed(2); };
+updateTemp();
+
+promptEl.addEventListener('input', scheduleFetch);
+['sysNext', 'sysSent', 'sysProb', 'freqPenalty', 'presPenalty', 'topP', 'maxTokens', 'maxCompletionTokens']
+  .forEach(id => ['input', 'change'].forEach(ev => $(id).addEventListener(ev, scheduleFetch)));
+$('temp').addEventListener('input', () => { updateTemp(); scheduleFetch(); });
+$('topK').addEventListener('change', triggerUpdates);
+$('language').addEventListener('change', triggerUpdates);
+$('wordCount').addEventListener('change', triggerUpdates);
+PERSIST.forEach(id => ['input', 'change'].forEach(ev => $(id).addEventListener(ev, saveStore)));
+
+document.querySelectorAll('[data-example]').forEach(b => b.addEventListener('click', () => {
+  promptEl.value = b.dataset.example; promptEl.focus(); triggerUpdates();
+}));
+$('clearPrompt').addEventListener('click', () => { promptEl.value = ''; promptEl.focus(); triggerUpdates(); });
+
+$('resetDefaults').addEventListener('click', () => {
+  const keep = ['provider', 'ollamaUrl', 'apiBase', 'apiModelManual'];
+  PERSIST.filter(id => !keep.includes(id)).forEach(id => { $(id).value = DEFAULTS[id]; });
+  updateTemp(); updateEstimates(); saveStore(); triggerUpdates();
+});
+
+/* faint neural-network motif in the background */
+(function drawNet() {
+  const svg = $('bgNet');
+  const pts = [[120,140],[320,80],[520,210],[260,330],[80,470],[430,430],[650,330],[770,120],[910,260],[1080,150],[1270,300],[1390,110],[1010,430],[1210,530],[850,570],[630,630],[380,710],[150,770],[990,770],[1330,730],[700,480],[1150,700]];
+  const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
+  const seen = new Set();
+  pts.forEach((p, i) => {
+    pts.map((q, j) => [j, d2(p, q)]).filter(([j]) => j !== i).sort((a, b) => a[1] - b[1]).slice(0, 2).forEach(([j]) => {
+      const k = i < j ? `${i}-${j}` : `${j}-${i}`; if (seen.has(k)) return; seen.add(k);
+      svgEl('line', { x1: p[0], y1: p[1], x2: pts[j][0], y2: pts[j][1], stroke: '#6352A1', 'stroke-opacity': '.07', 'stroke-width': '1.2' }, svg);
+    });
+  });
+  pts.forEach(p => svgEl('circle', { cx: p[0], cy: p[1], r: 3.5, fill: '#6352A1', 'fill-opacity': '.13' }, svg));
+})();
+
+/* start */
+renderEmpty($('wordCards'), emptyPromptMsg);
+renderEmpty($('stitchedCards'), emptyPromptMsg);
+renderEmpty($('tokenCards'), emptyPromptMsg);
+renderEmpty($('sentencesList'), 'Typ een begin en klik op Zinnen ophalen.');
+if (!['ollama', 'webllm', 'api'].includes($('provider').value)) $('provider').value = 'ollama';
+activateProvider(true);
+})();
+</script>
+</body>
+</html>

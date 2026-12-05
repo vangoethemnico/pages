@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Word Vector Suite</title>
+<!-- Plus Jakarta Sans (optional: falls back to Inter / system fonts when offline) -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5/700.css">
+<style>
+:root {
+    --purple: #6352A1; --purple-hover: #54468C; --green: #176C43; --lilac: #AE9BF1; --soft: #EEEBF7;
+    --ink: #191C20; --text: #475569; --text-2: #64748B; --muted: #94A3B8; --line: #E2E8F0;
+    --bg: #F8F9FF; --card: #FFFFFF; --night: #0F172A; --night-2: #1E293B; --error: #EF4444;
+    --font: "Plus Jakarta Sans", Inter, ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+    --shadow: 0 1px 2px rgba(15,23,42,.04), 0 12px 32px -12px rgba(99,82,161,.18);
+    --ring: 0 0 0 4px rgba(99,82,161,.14);
+    color-scheme: light;
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+    font: 16px/1.6 var(--font); color: var(--text);
+    background:
+        radial-gradient(1200px 600px at 85% -10%, rgba(174,155,241,.22), transparent 60%),
+        radial-gradient(900px 500px at -10% 110%, rgba(23,108,67,.10), transparent 60%),
+        var(--bg);
+    background-attachment: fixed;
+}
+.net-motif { position: fixed; top: 60px; right: -60px; width: 760px; max-width: 80vw; pointer-events: none; z-index: 0; opacity: .9; }
+
+/* Header */
+.page-header {
+    position: sticky; top: 0; z-index: 50; height: 80px;
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    padding: 0 max(4vw, 20px);
+    background: rgba(255,255,255,.6); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+    border-bottom: 1px solid rgba(99,82,161,.06); box-shadow: 0 1px 2px rgba(0,0,0,.05);
+}
+.header-left { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.header-right { display: flex; align-items: center; gap: 10px; }
+.brand { font-family: var(--font); font-size: 24px; font-weight: 500; letter-spacing: -0.1em; color: var(--ink); white-space: nowrap; }
+.brand-accent { background: linear-gradient(to right, #6352A1, #176C43); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .15em; }
+.header-sep { width: 1px; height: 24px; background: var(--line); }
+.page-title { margin: 0; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); white-space: nowrap; }
+.header-right label { font-size: 13px; font-weight: 600; color: var(--text-2); white-space: nowrap; }
+
+/* Form controls */
+.field, #model-select {
+    height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: #fff;
+    color: var(--ink); font: 500 14px var(--font); transition: border-color .2s, box-shadow .2s;
+}
+#model-select {
+    -webkit-appearance: none; appearance: none; padding-right: 40px; cursor: pointer;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236352A1' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 16px center;
+}
+.field:focus, #model-select:focus, #equation-input:focus { outline: none; border-color: var(--purple); box-shadow: var(--ring); }
+.field::placeholder, #equation-input::placeholder { color: var(--muted); }
+.btn {
+    height: 44px; padding: 0 22px; border-radius: 999px; font: 600 14px var(--font); cursor: pointer; white-space: nowrap;
+    transition: background-color .2s, border-color .2s, color .2s, box-shadow .2s, transform .2s;
+}
+.btn-primary { border: 0; background: var(--purple); color: #fff; box-shadow: 0 6px 16px -6px rgba(99,82,161,.6); }
+.btn-primary:hover { background: var(--purple-hover); }
+.btn-secondary { border: 1px solid var(--line); background: #fff; color: var(--text); }
+.btn-secondary:hover { background: var(--soft); border-color: var(--lilac); color: var(--purple); }
+.btn:focus-visible, .tab-btn:focus-visible, .calc-example-btn:focus-visible, .close-examples-btn:focus-visible { outline: none; box-shadow: var(--ring); }
+
+/* Layout */
+.main-layout { position: relative; z-index: 1; flex: 1; width: 100%; max-width: 1440px; margin: 0 auto; padding: 28px max(4vw, 20px) 24px; }
+.tab-nav {
+    display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 18px;
+    background: rgba(255,255,255,.8); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(99,82,161,.08); border-radius: 999px; box-shadow: var(--shadow);
+}
+.tab-btn { height: 38px; padding: 0 18px; border-radius: 999px; border: 1px solid transparent; background: none; color: var(--text); font: 600 14px var(--font); cursor: pointer; transition: all .2s; }
+.tab-btn:hover { color: var(--purple); }
+.tab-btn.active { background: var(--soft); border-color: var(--purple); color: var(--purple); }
+.container {
+    position: relative; padding: 28px 32px 32px;
+    background: rgba(255,255,255,.8); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(99,82,161,.08); border-radius: 24px; box-shadow: var(--shadow);
+}
+.tab-content { display: none; }
+.tab-content.active { display: block; animation: fadeIn 0.5s ease; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* Calculator */
+.calculator-controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; margin-bottom: 24px; }
+#equation-input {
+    flex: 1 1 420px; min-width: 0; height: auto; padding: 12px 30px; border-radius: 999px; border: 1px solid var(--line); background: #fff;
+    font: 500 2.7em/1.2 var(--font); letter-spacing: -.02em; color: var(--ink); transition: border-color .2s, box-shadow .2s;
+}
+.calculator-controls label { font-size: 13px; font-weight: 600; color: var(--text-2); }
+#results-count { width: 80px; height: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+
+#word-cloud-container {
+    min-height: 400px; padding: 30px; border-radius: 14px; background: #fff; border: 1px solid var(--line);
+    display: flex; flex-wrap: wrap; gap: 20px 30px; justify-content: center; align-items: center;
+}
+#word-cloud-container .placeholder { font-size: 1.2em; color: var(--muted); margin: 0; }
+.word-cloud-item { text-align: center; transition: all 0.5s ease; animation: fadeIn 0.5s; }
+.word-cloud-item .word { font-family: var(--font); font-weight: 500; letter-spacing: -.02em; line-height: 1; display: block; color: var(--purple); }
+.word-cloud-item.top-result .word { font-weight: 700; color: var(--purple); }
+.similarity-bar-container { height: 6px; background: var(--soft); border-radius: 999px; margin-top: 6px; overflow: hidden; }
+.similarity-bar { height: 100%; width: 0%; background: var(--purple); border-radius: 999px; transition: width 0.5s ease 0.2s; }
+
+/* Loader */
+#loader {
+    display: none; position: absolute; inset: 0; z-index: 100; border-radius: 24px;
+    flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 24px;
+    background: rgba(248,249,255,.94); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    font-size: 18px; color: var(--ink);
+}
+#loader-text { margin: 0; }
+#loader-text strong { color: var(--purple); font-weight: 600; }
+#loader-text small { color: var(--text-2); font-size: 14px; }
+.spinner { border: 4px solid var(--soft); border-top-color: var(--purple); border-radius: 50%; width: 48px; height: 48px; animation: spin 1s linear infinite; margin-bottom: 22px; }
+@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+.progress-bar-container { width: 80%; max-width: 400px; height: 8px; background: var(--soft); border-radius: 999px; overflow: hidden; margin-top: 16px; }
+#progress-bar { width: 0%; height: 100%; background: linear-gradient(to right, #6352A1, #176C43); border-radius: 999px; transition: width 0.2s ease-out; }
+.loader-pick { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 520px; margin-top: 22px; padding: 20px 24px; border-radius: 14px; background: #fff; border: 1px dashed var(--lilac); font-size: 14px; color: var(--text); transition: background-color .2s, border-color .2s; }
+.loader-pick[hidden] { display: none; }
+#loader.picking .spinner, #loader.picking .progress-bar-container { display: none; }
+.loader-pick.drag { background: var(--soft); border-color: var(--purple); }
+.loader-pick p { margin: 0; line-height: 1.55; }
+.loader-pick code { font-size: .9em; background: var(--soft); color: var(--purple); padding: 1px 6px; border-radius: 6px; }
+.loader-pick label.btn { display: inline-flex; align-items: center; }
+.loader-pick-hint { font-size: 12px; color: var(--muted); }
+
+/* Examples overlay */
+#examples-overlay { position: fixed; inset: 0; background: transparent; display: none; align-items: flex-start; justify-content: center; padding: 0; z-index: 1000; overflow-y: auto; pointer-events: none; }
+#examples-overlay.open { display: flex; animation: overlayFadeIn 0.4s ease; }
+@keyframes overlayFadeIn { from { opacity: 0; } to { opacity: 1; } }
+.examples-modal {
+    pointer-events: auto; padding: 26px 30px 30px; border-radius: 24px;
+    background: rgba(255,255,255,.92); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(99,82,161,.08);
+    box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 24px 48px -16px rgba(99,82,161,.28);
+}
+#examples-overlay.open .examples-modal { animation: modalDropDown 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes modalDropDown { from { transform: translateY(-20px) scale(0.95); opacity: 0; } to { transform: translateY(0) scale(1); opacity: 1; } }
+@keyframes modalDropUp { from { transform: translateY(0) scale(1); opacity: 1; } to { transform: translateY(-20px) scale(0.95); opacity: 0; } }
+.examples-modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.examples-modal-header h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.02em; color: var(--ink); }
+.close-examples-btn {
+    width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: #fff; color: var(--text);
+    font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all .2s;
+}
+.close-examples-btn:hover { background: var(--soft); border-color: var(--lilac); color: var(--purple); }
+.examples-groups { display: flex; flex-wrap: wrap; gap: 24px 40px; }
+.example-group { min-width: 240px; flex: 1 1 240px; line-height: 1.55; }
+.example-group strong { display: block; margin-bottom: 8px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); }
+.example-group br { display: none; }
+.calc-example-btn {
+    min-height: 36px; padding: 6px 14px; line-height: 1.4; margin: 4px 6px 2px 0; border-radius: 999px; cursor: pointer; text-align: left;
+    border: 1px solid var(--line); background: #fff; color: var(--text); font: 500 15px var(--font); transition: all .2s ease;
+}
+.calc-example-btn:hover { background: var(--soft); border-color: var(--lilac); color: var(--purple); }
+.calc-example-btn:active { transform: scale(0.95); }
+
+/* Raw data tab */
+.raw-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 20px; margin-bottom: 16px; }
+.raw-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
+.pill { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; border-radius: 999px; background: var(--soft); color: var(--purple); font-size: 12px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+.pill.ready .dot { background: var(--green); }
+.raw-stats { font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.raw-search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#raw-word { width: 220px; height: 40px; }
+#raw-line { width: 120px; height: 40px; font-variant-numeric: tabular-nums; }
+.raw-search .btn { height: 40px; padding: 0 18px; }
+.raw-status { min-height: 22px; margin: -6px 0 8px; font-size: 13px; color: var(--text-2); }
+.raw-status.err { color: var(--error); }
+.raw-viewer {
+    position: relative; height: min(64vh, 640px); min-height: 360px; overflow: auto; border-radius: 14px;
+    background:
+        radial-gradient(rgba(255,255,255,.06) 1px, transparent 1px) 0 0 / 22px 22px,
+        radial-gradient(700px 320px at 0% 0%, rgba(99,82,161,.32), transparent 60%),
+        radial-gradient(700px 320px at 100% 100%, rgba(23,108,67,.22), transparent 60%),
+        var(--night);
+    color: #E2E8F0; outline: none;
+}
+.raw-viewer:focus-visible { box-shadow: 0 0 0 4px rgba(174,155,241,.35); }
+.raw-spacer { width: 1px; }
+.raw-rows { position: absolute; top: 0; left: 0; min-width: 100%; padding-right: 24px; will-change: transform; }
+.raw-row { display: flex; height: 26px; font: 13px/26px var(--mono); white-space: pre; color: #CBD5E1; font-variant-numeric: tabular-nums; }
+.raw-row:hover { background: rgba(255,255,255,.035); }
+.raw-row .ln { position: sticky; left: 0; flex: none; width: 92px; padding-right: 16px; margin-right: 12px; text-align: right; color: #64748B; user-select: none;
+    background: rgba(15,23,42,.88); border-right: 1px solid rgba(174,155,241,.14); }
+.raw-row .w { color: var(--lilac); font-weight: 600; }
+.raw-row .more { color: #64748B; font-style: italic; }
+.raw-row.hit { background: rgba(174,155,241,.18); }
+.raw-row.hit .ln { color: var(--lilac); background: rgba(40,34,80,.95); }
+.raw-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-size: 15px; text-align: center; padding: 24px; pointer-events: none; }
+.raw-empty strong { color: #E2E8F0; font-weight: 600; }
+.raw-note { margin: 10px 2px 0; font-size: 12px; color: var(--muted); }
+
+/* Footer */
+.page-footer { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px max(4vw, 20px) 26px; font-size: 12px; color: var(--muted); }
+.page-footer .brand { font-size: 14px; }
+
+@media (max-width: 1000px) {
+    .examples-modal { padding: 22px 24px 26px; }
+    .examples-groups { gap: 20px 30px; }
+    .example-group { min-width: 200px; }
+}
+@media (max-width: 720px) {
+    .page-header { height: auto; min-height: 80px; flex-wrap: wrap; padding-top: 12px; padding-bottom: 12px; }
+    .header-sep, .page-title { display: none; }
+    .container { padding: 20px; }
+    #equation-input { font-size: 1.8em; }
+    #raw-word { width: 160px; }
+}
+</style>
+</head>
+<body>
+    <svg class="net-motif" viewBox="0 0 600 420" aria-hidden="true">
+        <g stroke="#6352A1" stroke-opacity=".08" stroke-width="1" fill="none">
+            <path d="M40 70 L140 30 L230 110 L350 60 L470 120 L560 40"/>
+            <path d="M40 70 L120 160 L230 110 L260 230 L380 180 L470 120 L510 260"/>
+            <path d="M120 160 L80 270 L180 310 L260 230 L330 330 L380 180"/>
+            <path d="M140 30 L120 160 M350 60 L380 180 M560 40 L470 120 M180 310 L330 330 L510 260 L380 180"/>
+        </g>
+        <g fill="#6352A1" fill-opacity=".14">
+            <circle cx="40" cy="70" r="4"/><circle cx="140" cy="30" r="3"/><circle cx="120" cy="160" r="5"/>
+            <circle cx="230" cy="110" r="4"/><circle cx="260" cy="230" r="6"/><circle cx="350" cy="60" r="3"/>
+            <circle cx="380" cy="180" r="5"/><circle cx="470" cy="120" r="4"/><circle cx="510" cy="260" r="5"/>
+            <circle cx="560" cy="40" r="3"/><circle cx="330" cy="330" r="4"/><circle cx="180" cy="310" r="3"/><circle cx="80" cy="270" r="4"/>
+        </g>
+        <g fill="#176C43" fill-opacity=".14"><circle cx="260" cy="230" r="2"/><circle cx="380" cy="180" r="2"/></g>
+    </svg>
+
+    <header class="page-header">
+        <div class="header-left">
+            <span class="brand">AI zonder <span class="brand-accent">gedoe.</span></span>
+            <span class="header-sep" aria-hidden="true"></span>
+            <h1 class="page-title">Embedding demo</h1>
+        </div>
+        <div class="header-right">
+            <label for="model-select">Embedding model</label>
+            <select id="model-select">
+                <option value="glove.6B.50d.json">GloVe 50D (Fast)</option>
+                <option value="glove.6B.100d.json">GloVe 100D (Slower)</option>
+            </select>
+        </div>
+    </header>
+
+    <div class="main-layout">
+        <div class="tab-nav" role="tablist">
+            <button class="tab-btn active" role="tab" aria-selected="true" data-tab="calculator-tab">Calculator</button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-tab="raw-tab">Raw data</button>
+        </div>
+        <div class="content-area">
+            <div class="container">
+                <div id="calculator-tab" class="tab-content active" role="tabpanel">
+                    <div class="calculator-controls">
+                        <input type="text" id="equation-input" placeholder="king - man + woman" aria-label="Equation">
+                        <label for="results-count">Results</label>
+                        <input type="number" id="results-count" class="field" value="10" min="1" max="50">
+                        <button id="calculate-btn" class="btn btn-primary">Calculate</button>
+                        <button id="examples-btn" class="btn btn-secondary">Examples</button>
+                    </div>
+                    <div id="word-cloud-container">
+                        <p class="placeholder">Results will appear here...</p>
+                    </div>
+                </div>
+
+                <div id="raw-tab" class="tab-content" role="tabpanel">
+                    <div class="raw-toolbar">
+                        <div class="raw-meta">
+                            <span class="pill" id="raw-file-pill"><span class="dot"></span><span id="raw-file">No file loaded</span></span>
+                            <span class="raw-stats" id="raw-stats"></span>
+                        </div>
+                        <div class="raw-search">
+                            <input type="text" id="raw-word" class="field" placeholder="Find a word, e.g. king" aria-label="Find a word" autocomplete="off" spellcheck="false">
+                            <button id="raw-word-btn" class="btn btn-primary">Find</button>
+                            <input type="number" id="raw-line" class="field" min="1" placeholder="Line" aria-label="Line number">
+                            <button id="raw-line-btn" class="btn btn-secondary">Go to line</button>
+                        </div>
+                    </div>
+                    <div class="raw-status" id="raw-status" aria-live="polite"></div>
+                    <div class="raw-viewer" id="raw-viewer" tabindex="0" aria-label="Raw file contents">
+                        <div class="raw-spacer" id="raw-spacer"></div>
+                        <div class="raw-rows" id="raw-rows"></div>
+                        <div class="raw-empty" id="raw-empty"><strong>Nothing to show yet</strong><span>The raw text appears here once a model has loaded.</span></div>
+                    </div>
+                    <p class="raw-note" id="raw-note"></p>
+                </div>
+
+                <div id="loader">
+                    <div class="spinner"></div>
+                    <p id="loader-text">Initializing...</p>
+                    <div class="progress-bar-container">
+                        <div id="progress-bar"></div>
+                    </div>
+                    <div id="loader-pick" class="loader-pick" hidden>
+                        <p id="loader-pick-text"></p>
+                        <label class="btn btn-primary" for="file-input">Choose file…</label>
+                        <input type="file" id="file-input" accept=".json,.txt" hidden>
+                        <span class="loader-pick-hint">or drag the file onto this box</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="page-footer">
+        <span>Word vector calculator · data read from <code>../glove-data/</code></span>
+        <span class="brand">AI zonder <span class="brand-accent">gedoe.</span></span>
+    </footer>
+
+    <!-- Examples Overlay -->
+    <div id="examples-overlay" aria-hidden="true">
+        <div class="examples-modal" role="dialog" aria-modal="true" aria-labelledby="examples-title">
+            <div class="examples-modal-header">
+                <h2 id="examples-title">Examples</h2>
+                <button id="close-examples" aria-label="Close examples" class="close-examples-btn">✕</button>
+            </div>
+            <div class="examples-groups">
+                <div class="example-group">
+                    <strong>Language</strong><br>
+                    <button class="calc-example-btn" data-equation="tables - table + ball">plural</button>
+                    <button class="calc-example-btn" data-equation="good - bad + small">opposite</button>
+                    <button class="calc-example-btn" data-equation="younger - young + dumb">comparative</button>
+                </div>
+                <div class="example-group">
+                    <strong>Family relation &amp; Gender</strong><br>
+                    <button class="calc-example-btn" data-equation="father - son + daughter">parent & child</button>
+                    <button class="calc-example-btn" data-equation="father - son + mother">generations</button>
+                    <button class="calc-example-btn" data-equation="king - man + woman">royalty</button>
+                    <button class="calc-example-btn" data-equation="uncle - man + woman">relatives</button>
+                </div>
+                <div class="example-group">
+                    <strong>Verbs</strong><br>
+                    <button class="calc-example-btn" data-equation="walking - walk + swim">continuous form</button>
+                    <button class="calc-example-btn" data-equation="talked - talk + swim">past tense</button>
+                </div>
+                <div class="example-group">
+                    <strong>Themes</strong><br>
+                    <button class="calc-example-btn" data-equation="Hitler - Germany + Italy">dictators</button>
+                    <button class="calc-example-btn" data-equation="Sauerkraut - Germany + Japan">national dish</button>
+                    <button class="calc-example-btn" data-equation="BMW - Germany + Japan">car brands</button>
+                    <button class="calc-example-btn" data-equation="Xbox - Microsoft + Sony">game consoles</button>
+                    <button class="calc-example-btn" data-equation="car - road + sea">transport</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // DOM Elements
+    const dom = {
+        loader: document.getElementById('loader'), loaderText: document.getElementById('loader-text'), progressBar: document.getElementById('progress-bar'),
+        modelSelect: document.getElementById('model-select'),
+        equationInput: document.getElementById('equation-input'), resultsCount: document.getElementById('results-count'),
+        calculateBtn: document.getElementById('calculate-btn'), examplesBtn: document.getElementById('examples-btn'),
+        examplesOverlay: document.getElementById('examples-overlay'), closeExamples: document.getElementById('close-examples'),
+        wordCloudContainer: document.getElementById('word-cloud-container'),
+    };
+    let embeddings = null;
+
+    /* ------------------------------------------------------------------
+       Raw text store: keeps the file's own text (in chunks) plus the start
+       offset of every row, so the Raw data tab can show it without copying.
+       ------------------------------------------------------------------ */
+    class U32List {
+        constructor(n = 4096) { this.a = new Uint32Array(n); this.length = 0; }
+        push(v) { if (this.length === this.a.length) { const b = new Uint32Array(this.a.length * 2); b.set(this.a); this.a = b; } this.a[this.length++] = v; }
+    }
+    function upperBound(arr, len, v) { let lo = 0, hi = len; while (lo < hi) { const m = (lo + hi) >>> 1; if (arr[m] <= v) lo = m + 1; else hi = m; } return lo; }
+
+    const raw = {
+        token: 0, filename: '', kind: '', chunks: [], chunkStarts: [], totalChars: 0, rowStart: new U32List(), ready: false, indexing: -1,
+        reset() { this.token++; this.filename = ''; this.kind = ''; this.chunks = []; this.chunkStarts = []; this.totalChars = 0; this.rowStart = new U32List(); this.ready = false; this.indexing = -1; rawView.update(); },
+        beginLines(filename) { this.reset(); this.filename = filename; this.kind = 'lines'; },
+        addChunk(text, lines) {
+            const base = this.totalChars; this.chunkStarts.push(base); this.chunks.push(text); this.totalChars += text.length;
+            let pos = base; for (const line of lines) { this.rowStart.push(pos); pos += line.length + 1; }
+        },
+        finishLines() { this.ready = true; rawView.update(); },
+        setJson(filename, text) { this.reset(); this.filename = filename; this.kind = 'json'; this.chunks = [text]; this.chunkStarts = [0]; this.totalChars = text.length; },
+        // Split the JSON text into one row per top-level entry (break after each top-level comma).
+        indexJson() {
+            if (this.kind !== 'json' || this.ready) return;
+            const token = this.token, s = this.chunks[0], rows = this.rowStart;
+            let i = 0, depth = 0, inStr = false, esc = false;
+            rows.push(0); this.indexing = 0; rawView.update();
+            const step = () => {
+                if (token !== this.token) return;
+                const end = Math.min(s.length, i + 3000000);
+                for (; i < end; i++) {
+                    const c = s.charCodeAt(i);
+                    if (inStr) { if (esc) esc = false; else if (c === 92) esc = true; else if (c === 34) inStr = false; continue; }
+                    if (c === 34) inStr = true;
+                    else if (c === 123 || c === 91) depth++;
+                    else if (c === 125 || c === 93) depth--;
+                    else if (c === 44 && depth === 1) rows.push(i + 1);
+                }
+                if (i < s.length) { this.indexing = i / s.length; rawView.update(); setTimeout(step, 0); }
+                else { this.indexing = -1; this.ready = true; rawView.update(); }
+            };
+            setTimeout(step, 0);
+        },
+        rowCount() { return this.ready ? this.rowStart.length : 0; },
+        rowText(r) {
+            const g = this.rowStart.a[r];
+            const c = upperBound(this.chunkStarts, this.chunkStarts.length, g) - 1;
+            const chunk = this.chunks[c], local = g - this.chunkStarts[c];
+            const next = r + 1 < this.rowStart.length ? this.rowStart.a[r + 1] - this.chunkStarts[c] : Infinity;
+            let t = chunk.slice(local, Math.min(next, chunk.length));
+            if (this.kind === 'json') t = t.replace(/\s*[\r\n]\s*/g, ' ').trim();
+            else t = t.replace(/\r?\n$/, '').replace(/\r$/, '');
+            return t;
+        },
+        rowAtGlobal(g) { return upperBound(this.rowStart.a, this.rowStart.length, g) - 1; },
+        findWord(word) {
+            if (!this.ready || !word) return -1;
+            if (this.kind === 'lines') {
+                const needle = '\n' + word + ' ';
+                for (let c = 0; c < this.chunks.length; c++) {
+                    const ch = this.chunks[c];
+                    if (ch.startsWith(word + ' ')) return this.rowAtGlobal(this.chunkStarts[c]);
+                    const i = ch.indexOf(needle);
+                    if (i !== -1) return this.rowAtGlobal(this.chunkStarts[c] + i + 1);
+                }
+                return -1;
+            }
+            const s = this.chunks[0], needle = JSON.stringify(word);
+            let from = 0;
+            while (true) {
+                const i = s.indexOf(needle, from); if (i === -1) return -1;
+                let a = i + needle.length; while (a < s.length && /\s/.test(s[a])) a++;
+                let b = i - 1; while (b >= 0 && /\s/.test(s[b])) b--;
+                if (s[a] === ':' && (s[b] === '{' || s[b] === ',')) return this.rowAtGlobal(i);
+                from = i + 1;
+            }
+        },
+    };
+
+    /* Virtualised viewer for the Raw data tab */
+    const rawView = (() => {
+        const ROW_H = 26, MAX_SPACER = 8000000, MAX_ROW_CHARS = 20000;
+        const el = {
+            tab: document.getElementById('raw-tab'), viewer: document.getElementById('raw-viewer'), spacer: document.getElementById('raw-spacer'),
+            rows: document.getElementById('raw-rows'), empty: document.getElementById('raw-empty'), file: document.getElementById('raw-file'),
+            pill: document.getElementById('raw-file-pill'), stats: document.getElementById('raw-stats'), note: document.getElementById('raw-note'),
+            status: document.getElementById('raw-status'), word: document.getElementById('raw-word'), wordBtn: document.getElementById('raw-word-btn'),
+            line: document.getElementById('raw-line'), lineBtn: document.getElementById('raw-line-btn'),
+        };
+        let total = 0, realH = 0, spacerH = 0, hit = -1, frame = 0;
+        const fmt = (n) => n.toLocaleString('en-US');
+        const visible = () => el.tab.classList.contains('active');
+        function geometry() {
+            const viewH = el.viewer.clientHeight;
+            return { viewH, maxScroll: Math.max(0, spacerH - viewH), realMax: Math.max(0, realH - viewH) };
+        }
+        function setStatus(msg, isErr) { el.status.textContent = msg || ''; el.status.classList.toggle('err', !!isErr); }
+        function update() {
+            const n = raw.rowCount();
+            el.file.textContent = raw.filename || 'No file loaded';
+            el.pill.classList.toggle('ready', raw.ready);
+            if (raw.ready) {
+                const unit = raw.kind === 'json' ? 'rows' : 'lines';
+                el.stats.textContent = `${fmt(n)} ${unit} · ${(raw.totalChars / 1048576).toFixed(1)} MB of text`;
+                el.note.textContent = raw.kind === 'json'
+                    ? 'JSON file: the text is shown exactly as stored, broken into one row per word entry.'
+                    : 'Plain text file: each row is one line of the file, exactly as stored (word followed by its vector values).';
+                el.empty.style.display = 'none';
+            } else {
+                el.stats.textContent = raw.indexing >= 0 ? `Indexing… ${Math.round(raw.indexing * 100)}%` : '';
+                el.note.textContent = '';
+                el.empty.style.display = 'flex';
+                el.empty.innerHTML = raw.indexing >= 0
+                    ? `<strong>Preparing the raw text…</strong><span>${Math.round(raw.indexing * 100)}% indexed</span>`
+                    : '<strong>Nothing to show yet</strong><span>The raw text appears here once a model has loaded.</span>';
+            }
+            if (n !== total) { total = n; hit = -1; realH = total * ROW_H; spacerH = Math.min(realH, MAX_SPACER); el.spacer.style.height = spacerH + 'px'; el.viewer.scrollTop = 0; el.viewer.scrollLeft = 0; setStatus(''); }
+            render();
+        }
+        function buildRow(i) {
+            const row = document.createElement('div'); row.className = 'raw-row' + (i === hit ? ' hit' : '');
+            const ln = document.createElement('span'); ln.className = 'ln'; ln.textContent = String(i + 1); row.appendChild(ln);
+            let t = raw.rowText(i), extra = 0;
+            if (t.length > MAX_ROW_CHARS) { extra = t.length - MAX_ROW_CHARS; t = t.slice(0, MAX_ROW_CHARS); }
+            let pre = '', w = '', rest = t;
+            if (raw.kind === 'json') { const m = /^(\{?\s*)("(?:[^"\\]|\\.)*")/.exec(t); if (m) { pre = m[1]; w = m[2]; rest = t.slice(m[0].length); } }
+            else { const sp = t.indexOf(' '); w = sp < 0 ? t : t.slice(0, sp); rest = sp < 0 ? '' : t.slice(sp); }
+            if (pre) row.appendChild(document.createTextNode(pre));
+            if (w) { const ws = document.createElement('span'); ws.className = 'w'; ws.textContent = w; row.appendChild(ws); }
+            if (rest) row.appendChild(document.createTextNode(rest));
+            if (extra) { const m = document.createElement('span'); m.className = 'more'; m.textContent = `  … ${fmt(extra)} more characters`; row.appendChild(m); }
+            return row;
+        }
+        function render() {
+            if (!visible()) return;
+            if (!total) { el.rows.replaceChildren(); return; }
+            const { viewH, maxScroll, realMax } = geometry();
+            const st = el.viewer.scrollTop;
+            const realTop = maxScroll > 0 ? (st / maxScroll) * realMax : 0;
+            const first = Math.min(total - 1, Math.floor(realTop / ROW_H));
+            const shift = realTop - first * ROW_H;
+            const last = Math.min(total, first + Math.ceil(viewH / ROW_H) + 2);
+            const frag = document.createDocumentFragment();
+            for (let i = first; i < last; i++) frag.appendChild(buildRow(i));
+            el.rows.replaceChildren(frag);
+            el.rows.style.transform = `translateY(${st - shift}px)`;
+        }
+        function jumpTo(r) {
+            hit = r;
+            const { viewH, maxScroll, realMax } = geometry();
+            const realTop = Math.max(0, Math.min(realMax, r * ROW_H - viewH / 3));
+            el.viewer.scrollLeft = 0;
+            el.viewer.scrollTop = realMax > 0 ? (realTop / realMax) * maxScroll : 0;
+            render();
+        }
+        function findWord() {
+            const q = el.word.value.trim();
+            if (!q) return;
+            if (!raw.ready) { setStatus('The file is still loading.', true); return; }
+            let r = raw.findWord(q);
+            if (r === -1 && q.toLowerCase() !== q) r = raw.findWord(q.toLowerCase());
+            if (r === -1) { setStatus(`“${q}” isn't in this file.`, true); return; }
+            setStatus(`Found “${q}” on ${raw.kind === 'json' ? 'row' : 'line'} ${fmt(r + 1)}.`);
+            jumpTo(r);
+        }
+        function goLine() {
+            if (!raw.ready || !total) return;
+            const n = parseInt(el.line.value, 10); if (!Number.isFinite(n)) return;
+            const r = Math.max(1, Math.min(total, n)) - 1;
+            setStatus(`${raw.kind === 'json' ? 'Row' : 'Line'} ${fmt(r + 1)} of ${fmt(total)}.`);
+            jumpTo(r);
+        }
+        el.viewer.addEventListener('scroll', () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; render(); }); });
+        window.addEventListener('resize', () => render());
+        el.wordBtn.addEventListener('click', findWord);
+        el.word.addEventListener('keydown', (e) => { if (e.key === 'Enter') findWord(); });
+        el.lineBtn.addEventListener('click', goLine);
+        el.line.addEventListener('keydown', (e) => { if (e.key === 'Enter') goLine(); });
+        return { update, render };
+    })();
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.tab-btn').forEach((b) => { const on = b === btn; b.classList.toggle('active', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+            document.querySelectorAll('.tab-content').forEach((p) => p.classList.toggle('active', p.id === btn.dataset.tab));
+            if (btn.dataset.tab === 'raw-tab') rawView.render();
+        });
+    });
+
+    /* ------------------------------------------------------------------
+       Original application logic (unchanged behaviour)
+       ------------------------------------------------------------------ */
+    // `file` is optional: a File the user picked when the page can't fetch ../glove-data itself (e.g. opened via file://)
+    async function loadWithStreaming(filename, file) {
+        const dataPath = `../glove-data/${filename}`; const embeddingsData = {};
+        raw.beginLines(filename);
+        try {
+            const response = file ? new Response(file) : await fetch(dataPath); if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+            const reader = response.body.getReader(); const contentLength = file ? file.size : +response.headers.get('Content-Length');
+            let receivedLength = 0; let leftover = ''; const decoder = new TextDecoder();
+            dom.loaderText.innerHTML = `Streaming & Parsing <strong>${filename}</strong>...`;
+            while (true) {
+                const { done, value } = await reader.read(); if (done) break;
+                receivedLength += value.length;
+                if (contentLength) { dom.progressBar.style.width = (receivedLength / contentLength) * 100 + '%'; }
+                const textChunk = leftover + decoder.decode(value, { stream: true });
+                const lines = textChunk.split('\n'); leftover = lines.pop();
+                if (lines.length) raw.addChunk(textChunk.slice(0, textChunk.length - leftover.length), lines);
+                for (const line of lines) {
+                    const parts = line.trim().split(' '); const word = parts[0];
+                    if (word && parts.length > 2) { embeddingsData[word] = parts.slice(1).map(Number); }
+                }
+            }
+            if (leftover) { raw.addChunk(leftover, [leftover]); const parts = leftover.trim().split(' '); const word = parts[0]; if (word && parts.length > 2) embeddingsData[word] = parts.slice(1).map(Number); }
+            raw.finishLines();
+            return embeddingsData;
+        } catch (error) { handleLoadError(filename, `Streaming failed: ${error.message}`); return null; }
+    }
+    function loadFromPickedJson(filename, file) {
+        return new Promise((resolve, reject) => {
+            const fr = new FileReader();
+            fr.onprogress = (event) => { if (event.lengthComputable) { const percent = (event.loaded / event.total) * 100; dom.progressBar.style.width = percent + '%'; dom.loaderText.innerHTML = `Loading <strong>${filename}</strong>... ${Math.round(percent)}%`; }};
+            fr.onload = () => {
+                dom.loaderText.textContent = 'Parsing JSON...';
+                setTimeout(() => { try { const text = fr.result; const data = JSON.parse(text); raw.setJson(filename, text); resolve(data); } catch (e) { reject(new Error(`Failed to parse data. Error: ${e.message}`)); } }, 50);
+            };
+            fr.onerror = () => reject(new Error('Could not read the chosen file.'));
+            fr.readAsText(file);
+        });
+    }
+    function loadWithXHR(filename, file) {
+        if (file) return loadFromPickedJson(filename, file);
+        return new Promise((resolve, reject) => {
+            const dataPath = `../glove-data/${filename}`; const xhr = new XMLHttpRequest();
+            xhr.open('GET', dataPath, true);
+            xhr.onprogress = (event) => { if (event.lengthComputable) { const percent = (event.loaded / event.total) * 100; dom.progressBar.style.width = percent + '%'; dom.loaderText.innerHTML = `Loading <strong>${filename}</strong>... ${Math.round(percent)}%`; }};
+            xhr.onload = () => {
+                if (xhr.status === 200 || xhr.status === 0) {
+                    dom.loaderText.textContent = 'Parsing JSON...';
+                    setTimeout(() => { try { const text = xhr.responseText; const data = JSON.parse(text); raw.setJson(filename, text); resolve(data); } catch (e) { reject(new Error(`Failed to parse data. Error: ${e.message}`)); } }, 50);
+                } else { reject(new Error(`Could not load file (Status: ${xhr.status})`)); }
+            };
+            xhr.onerror = () => reject(new Error("A network error occurred."));
+            xhr.send();
+        });
+    }
+    async function loadEmbeddings(filename, file) {
+        dom.loader.style.display = 'flex'; dom.progressBar.style.width = '0%'; embeddings = null;
+        picker.hide();
+        raw.reset();
+        try {
+            if (filename.endsWith('.txt')) { embeddings = await loadWithStreaming(filename, file); }
+            else { embeddings = await loadWithXHR(filename, file); }
+            if (embeddings) { dom.loader.style.display = 'none'; raw.indexJson(); }
+        } catch (error) { handleLoadError(filename, error.message); }
+    }
+    function handleLoadError(filename, details) {
+        raw.reset();
+        if (location.protocol === 'file:') {
+            dom.loaderText.innerHTML = `Pick <strong>${filename}</strong> to start`;
+            picker.show(filename, `You opened this page straight from your disk, so the browser won't let it read <code>../glove-data/</code> by itself. Choose <code>${filename}</code> from that folder and it loads the same way.`);
+        } else {
+            dom.loaderText.innerHTML = `<span style="color: var(--error);">Error:</span> Failed to load <strong>${filename}</strong>.<br><small>${details}</small>`;
+            picker.show(filename, `You can also choose <code>${filename}</code> from your computer.`);
+        }
+    }
+
+    // Fallback: let the user hand the data file to the page (works from file:// too)
+    const picker = (() => {
+        const box = document.getElementById('loader-pick'), text = document.getElementById('loader-pick-text'), input = document.getElementById('file-input');
+        const isOpen = () => !box.hidden && dom.loader.style.display !== 'none';
+        function use(file) {
+            if (!file) return;
+            const name = file.name;
+            if (!/\.(json|txt)$/i.test(name)) { text.innerHTML = 'That file type isn’t supported. Choose a <code>.json</code> or <code>.txt</code> vector file.'; return; }
+            if ([...dom.modelSelect.options].some((o) => o.value === name)) dom.modelSelect.value = name;
+            loadEmbeddings(name, file);
+        }
+        input.addEventListener('change', () => { const f = input.files[0]; input.value = ''; use(f); });
+        ['dragenter', 'dragover'].forEach((t) => box.addEventListener(t, (e) => { e.preventDefault(); box.classList.add('drag'); }));
+        ['dragleave', 'drop'].forEach((t) => box.addEventListener(t, () => box.classList.remove('drag')));
+        // Stop the browser from opening a dropped file; accept drops anywhere while the picker is showing.
+        window.addEventListener('dragover', (e) => e.preventDefault());
+        window.addEventListener('drop', (e) => { e.preventDefault(); if (isOpen()) use(e.dataTransfer.files[0]); });
+        return {
+            show(filename, html) { text.innerHTML = html; box.hidden = false; dom.loader.classList.add('picking'); },
+            hide() { box.hidden = true; box.classList.remove('drag'); dom.loader.classList.remove('picking'); },
+        };
+    })();
+    function dot(v1, v2) { return v1.reduce((acc, cur, i) => acc + cur * v2[i], 0); }
+    function magnitude(v) { return Math.sqrt(v.reduce((acc, cur) => acc + cur * cur, 0)); }
+    function cosineSimilarity(v1, v2) { const magV1 = magnitude(v1); const magV2 = magnitude(v2); if (magV1 === 0 || magV2 === 0) return 0; return dot(v1, v2) / (magV1 * magV2); }
+    function add(v1, v2) { return v1.map((val, i) => val + v2[i]); }
+    function subtract(v1, v2) { return v1.map((val, i) => val - v2[i]); }
+    function handleCalculation() {
+        if (!embeddings) { alert("Embeddings are not loaded yet."); return; }
+        const equation = dom.equationInput.value.trim().toLowerCase(); if (!equation) return;
+        dom.wordCloudContainer.innerHTML = `<p class="placeholder">Calculating...</p>`;
+        setTimeout(() => {
+            const parts = equation.split(/\s+/).filter(p => p); const inputWords = new Set(parts.filter(p => p !== '+' && p !== '-'));
+            let resultVector; let firstWord = true; let currentOp = add; const modelDim = embeddings[Object.keys(embeddings)[0]].length; resultVector = new Array(modelDim).fill(0);
+            for (const part of parts) {
+                if (part === '+') { currentOp = add; } else if (part === '-') { currentOp = subtract; } else {
+                    const vec = embeddings[part]; if (!vec) { dom.wordCloudContainer.innerHTML = `<p class="placeholder" style="color: var(--error);">Word not found: "${part}"</p>`; return; }
+                    if (firstWord && parts.length > 1) { resultVector = vec; firstWord = false; } else { resultVector = currentOp(resultVector, vec); }
+                }
+            }
+            if (parts.length === 1) resultVector = embeddings[parts[0]];
+            const allSimilarities = Object.keys(embeddings).filter(word => !inputWords.has(word)).map(word => ({ word, similarity: cosineSimilarity(resultVector, embeddings[word]) }));
+            allSimilarities.sort((a, b) => b.similarity - a.similarity); displayWordCloud(allSimilarities.slice(0, parseInt(dom.resultsCount.value, 10)));
+        }, 50);
+    }
+    function displayWordCloud(results) {
+        dom.wordCloudContainer.innerHTML = ''; if (results.length === 0) { dom.wordCloudContainer.innerHTML = `<p class="placeholder">No results found.</p>`; return; }
+        const maxSim = results[0].similarity; const minSim = results[results.length - 1].similarity;
+        results.forEach((item, i) => {
+            const itemDiv = document.createElement('div'); itemDiv.className = 'word-cloud-item'; if (i === 0) itemDiv.classList.add('top-result');
+            const normalizedSim = (item.similarity - minSim) / (maxSim - minSim + 1e-9); const fontSize = 1 + normalizedSim * 2.5; const opacity = 0.6 + normalizedSim * 0.4;
+            const wordSpan = document.createElement('span'); wordSpan.className = 'word'; wordSpan.textContent = item.word; wordSpan.style.fontSize = `${fontSize}rem`;
+            wordSpan.style.opacity = opacity;
+            const barContainer = document.createElement('div'); barContainer.className = 'similarity-bar-container';
+            const bar = document.createElement('div'); bar.className = 'similarity-bar';
+            barContainer.appendChild(bar); itemDiv.appendChild(wordSpan); itemDiv.appendChild(barContainer); dom.wordCloudContainer.appendChild(itemDiv);
+            setTimeout(() => { bar.style.width = `${item.similarity * 100}%`; }, 100);
+        });
+    }
+    dom.modelSelect.addEventListener('change', () => loadEmbeddings(dom.modelSelect.value));
+    dom.calculateBtn.addEventListener('click', handleCalculation);
+    // Clear the result window as soon as the equation changes
+    function clearResults() { dom.wordCloudContainer.innerHTML = `<p class="placeholder">Results will appear here...</p>`; }
+    dom.equationInput.addEventListener('input', clearResults);
+    dom.equationInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); handleCalculation(); } });
+
+    // Examples overlay functionality
+    if (dom.examplesBtn && dom.examplesOverlay) {
+        const openOverlay = () => {
+            // Position overlay so its top-right aligns with the bottom-right of the button
+            const buttonRect = dom.examplesBtn.getBoundingClientRect();
+            const modal = dom.examplesOverlay.querySelector('.examples-modal');
+            const rightOffset = window.innerWidth - (buttonRect.right);
+            const topOffset = buttonRect.bottom + 10; // 10px gap below button
+            modal.style.position = 'fixed';
+            modal.style.top = `${topOffset}px`;
+            modal.style.right = `${rightOffset}px`;
+            modal.style.left = 'auto';
+            modal.style.transform = 'none';
+            modal.style.maxWidth = '600px';
+            modal.style.width = 'auto';
+            dom.examplesOverlay.classList.add('open');
+            dom.examplesOverlay.setAttribute('aria-hidden', 'false');
+            document.addEventListener('keydown', escHandler);
+        };
+        const closeOverlay = (focusEl) => {
+            const modal = dom.examplesOverlay.querySelector('.examples-modal');
+            modal.style.animation = 'modalDropUp 0.3s cubic-bezier(0.55, 0.085, 0.68, 0.53) forwards';
+            setTimeout(() => {
+                dom.examplesOverlay.classList.remove('open');
+                dom.examplesOverlay.setAttribute('aria-hidden', 'true');
+                modal.style.animation = '';
+                document.removeEventListener('keydown', escHandler);
+                (focusEl instanceof HTMLElement ? focusEl : dom.examplesBtn).focus();
+            }, 300);
+        };
+        const escHandler = (e) => { if (e.key === 'Escape') closeOverlay(); };
+        dom.examplesBtn.addEventListener('click', openOverlay);
+        if (dom.closeExamples) dom.closeExamples.addEventListener('click', closeOverlay);
+        dom.examplesOverlay.addEventListener('click', (e) => { if (e.target === dom.examplesOverlay) closeOverlay(); });
+        dom.examplesOverlay.addEventListener('click', (e) => {
+            const btn = e.target.closest('.calc-example-btn');
+            if (!btn) return;
+            dom.equationInput.value = btn.dataset.equation;
+            clearResults();
+            closeOverlay(dom.equationInput); // wait for Enter or Calculate
+        });
+    }
+    // Initial load of embeddings for calculator usage
+    loadEmbeddings(dom.modelSelect.value);
+});
+</script>
+</body>
+</html>
